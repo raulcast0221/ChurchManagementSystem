@@ -1,0 +1,111 @@
+/* Custom app styles consolidated */
+
+/* Volunteers Index & Cards */
+.page-header h1 {
+    font-size: 2.2rem;
+    letter-spacing: 6px;
+    font-weight: 900;
+    margin-bottom: 10px;
+    background: linear-gradient(90deg, #f8e6b3 0%, #ffd88a 40%, #c5a059 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.btn-bubbly {
+    background: linear-gradient(90deg,#c5a059,#e1b872);
+    color: #111;
+    border-radius: 999px;
+    padding: 10px 22px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border: none;
+    transition: transform .28s cubic-bezier(.2,.9,.2,1), box-shadow .28s;
+    box-shadow: 0 6px 20px rgba(197,160,89,0.18), inset 0 -2px 0 rgba(0,0,0,0.08);
+    display: inline-block;
+}
+
+.volunteer-card {
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+    backdrop-filter: blur(8px) saturate(1.05);
+    border-radius: 28px;
+    padding: 22px;
+    margin-bottom: 18px;
+    border: 1px solid rgba(255,255,255,0.04);
+    transition: transform .28s cubic-bezier(.2,.9,.2,1), box-shadow .28s;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 6px 18px rgba(2,6,6,0.6);
+}
+
+.volunteer-card:hover {
+    transform: translateY(-8px) rotateZ(-0.3deg);
+    box-shadow: 0 24px 60px rgba(2,6,6,0.7), 0 0 18px rgba(197,160,89,0.06);
+}
+
+.avatar-circle {
+    width: 72px;
+    height: 72px;
+    background: linear-gradient(135deg,#ffd88a,#c5a059 60%);
+    color: #111;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    font-weight: 800;
+    margin-right: 18px;
+    box-shadow: 0 8px 20px rgba(197,160,89,0.14), inset 0 -3px 6px rgba(0,0,0,0.06);
+    transform: translateZ(0);
+    position: relative;
+    background-size: 200% 200%;
+    animation: avatarShift 6s ease-in-out infinite;
+}
+
+@keyframes avatarShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+.phone-pill {
+    background: rgba(197,160,89,0.12);
+    color: #ffdcb0;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    display: inline-block;
+    margin-top: 6px;
+    border: 1px solid rgba(255,255,255,0.03);
+}
+
+/* Card entrance */
+@keyframes floatIn { from { opacity: 0; transform: translateY(14px) scale(.995); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.card-appear { opacity: 0; transform: translateY(14px); animation: floatIn 480ms cubic-bezier(.2,.9,.2,1) forwards; }
+
+/* Status dot and badge */
+.status-dot { position: absolute; right: -4px; top: -4px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(0,0,0,0.35); box-shadow: 0 4px 10px rgba(0,0,0,0.28); }
+.status-dot.sms-yes { background: #34d399; }
+.status-dot.sms-no { background: #9ca3af; opacity: .7; }
+.badge-sms { display: inline-block; margin-left: 10px; padding: 4px 8px; background: rgba(255,255,255,0.03); border-radius: 999px; font-weight: 800; font-size: 0.72rem; color: #ffdcb0; border: 1px solid rgba(255,255,255,0.03); }
+
+/* Details profile */
+.profile-container { max-width: 680px; margin: 56px auto; background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02)); backdrop-filter: blur(12px) saturate(1.04); border-radius: 36px; padding: 44px; border: 1px solid rgba(255,255,255,0.04); text-align: center; box-shadow: 0 28px 70px rgba(2,6,6,0.7), inset 0 -6px 20px rgba(0,0,0,0.12); position: relative; overflow: hidden; }
+.big-avatar { width: 132px; height: 132px; background: radial-gradient(circle at 30% 20%, #fff7df 0%, #ffd88a 30%, #c5a059 70%); color: #111; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 3rem; font-weight: 900; margin: 0 auto 28px; box-shadow: 0 16px 40px rgba(197,160,89,0.16), inset 0 -6px 12px rgba(0,0,0,0.06); transform: translateZ(0); }
+.info-label { color: #ffdca8; text-transform: uppercase; letter-spacing: 2px; font-size: 0.78rem; font-weight: 800; margin-top: 22px; }
+.info-value { font-size: 1.3rem; font-weight: 600; margin-bottom: 6px; color: #fff; }
+
+/* Leader login and auth pages */
+.login-wrap { max-width: 780px; margin: 48px auto; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; }
+.login-panel { background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding: 36px; border-radius: 20px; box-shadow: 0 30px 80px rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.03); transform: translateY(8px); opacity: 0; animation: floatIn 520ms cubic-bezier(.2,.9,.2,1) forwards; }
+.login-hero { padding: 36px; border-radius: 20px; text-align: left; color: #fff; transform: translateY(6px); opacity: 0; animation: floatIn 520ms 120ms cubic-bezier(.2,.9,.2,1) forwards; }
+.brand-bubble { width: 90px; height: 90px; border-radius: 50%; background: radial-gradient(circle at 30% 20%, #fff7df 0%, #ffd88a 30%, #c5a059 70%); display: inline-flex; align-items: center; justify-content: center; font-weight: 900; color: #111; font-size: 1.6rem; box-shadow: 0 16px 40px rgba(197,160,89,0.12); animation: bubbleFloat 6s ease-in-out infinite; }
+.btn-login { background: linear-gradient(90deg,#c5a059,#ffd88a); color: #111; font-weight: 900; padding: 12px 18px; border-radius: 999px; border: none; width: 100%; box-shadow: 0 14px 36px rgba(197,160,89,0.16); position: relative; overflow: hidden; }
+.btn-login .btn-spinner { display: inline-block; width: 18px; height: 18px; border: 3px solid rgba(255,255,255,0.6); border-top-color: transparent; border-radius: 50%; vertical-align: middle; margin-left: 10px; opacity: 0; transform: scale(.8); transition: opacity .18s, transform .18s; }
+.btn-login.loading .btn-spinner { opacity: 1; transform: scale(1); animation: spin 900ms linear infinite; }
+.btn-login.loading .btn-text { opacity: 0.0; }
+
+@keyframes spin { to { transform: rotate(1turn); } }
+@keyframes bubbleFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px) rotate(-2deg); } }
+
+/* Responsive */
+@media (max-width: 860px) { .login-wrap { grid-template-columns: 1fr; padding: 18px; } .login-hero { order: -1; } }
+@media (max-width: 576px) { .avatar-circle { width: 56px; height: 56px; font-size: 1.1rem; } .volunteer-card { padding: 16px; } .action-links a { margin-left: 10px; } }

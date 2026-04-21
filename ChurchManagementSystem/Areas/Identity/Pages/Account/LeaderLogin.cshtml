@@ -1,0 +1,73 @@
+@page
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    ViewData["Title"] = "Leader Login";
+}
+
+@* Leader-friendly login page that posts to the default Identity login handler. *@
+
+@* Styles moved to wwwroot/css/custom.css and included globally via _Layout.cshtml *@
+
+<div class="container">
+    <div class="login-wrap">
+        <div class="login-hero">
+            <div class="brand-bubble">AV</div>
+            <h2 class="login-title">Welcome back</h2>
+            <p class="login-sub">Sign in to manage ministries, view schedules, and stay connected. Your phone number is used for SMS verification only.</p>
+
+            <div class="divider"></div>
+
+            <p class="help-note">Need help? Contact your ministry leader or use the "Forgot password" link.</p>
+        </div>
+<script>
+    // Add loading state to Sign in button to prevent double submits and show subtle spinner
+    document.addEventListener('DOMContentLoaded', function () {
+        var form = document.querySelector('.login-panel form');
+        if (!form) return;
+        form.addEventListener('submit', function (e) {
+            var btn = form.querySelector('.btn-login');
+            if (!btn) return;
+            // If already loading, prevent further submits
+            if (btn.classList.contains('loading')) {
+                e.preventDefault();
+                return;
+            }
+            btn.classList.add('loading');
+            btn.disabled = true;
+        });
+    });
+</script>
+
+        <div class="login-panel">
+            <form method="post" action="/Identity/Account/Login">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ReturnUrl" value="@HttpContext.Request.Query["ReturnUrl"]" />
+
+                <div class="mb-3">
+                    <label class="control-label">Username</label>
+                    <input name="Input.Email" class="form-control" placeholder="Email or username" autocomplete="username" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="control-label">Password</label>
+                    <input type="password" name="Input.Password" class="form-control" placeholder="Password" autocomplete="current-password" />
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <input type="checkbox" id="remember" name="Input.RememberMe" /> <label for="remember" style="font-weight:700;">Remember me</label>
+                    </div>
+                    <div>
+                        <a class="forgot-link" href="/Identity/Account/ForgotPassword">Forgot?</a>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-login"><span class="btn-text">Sign in</span><span class="btn-spinner" aria-hidden="true"></span></button>
+
+                <div class="divider"></div>
+
+                <p class="text-muted" style="opacity:.7; font-size:.95rem">Don't have an account? <a asp-controller="Volunteers" asp-action="Register" style="color:#ffd88a; font-weight:800;">Register as a volunteer</a></p>
+            </form>
+        </div>
+    </div>
+</div>

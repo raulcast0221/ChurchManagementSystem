@@ -1,0 +1,33 @@
+﻿@model ChurchManagementSystem.Models.Volunteer
+
+@{
+    ViewData["Title"] = "Perfil de Voluntario";
+}
+
+@* Styles moved to wwwroot/css/custom.css and included globally via _Layout.cshtml *@
+
+<div class="container">
+    <div class="profile-container">
+        <div class="big-avatar">
+            @Model.FirstName.Substring(0, 1)@Model.LastName.Substring(0, 1)
+        </div>
+
+        <h1 class="fw-bold">@Model.FirstName @Model.LastName</h1>
+
+        @* Only show contact details to Admins/DepartmentHeads. Volunteers see name only. *@
+        @if (User.IsInRole("Admin") || User.IsInRole("DepartmentHead"))
+        {
+        @* Emails removed from the Volunteer model. Only show phone to privileged roles. *@
+        @if (User.IsInRole("Admin") || User.IsInRole("DepartmentHead"))
+        {
+            <div class="info-label">Phone Number</div>
+            <div class="info-value">@Model.PhoneNumber</div>
+        }
+        }
+
+        <div class="mt-5">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn-bubbly-outline">Edit Profile</a>
+            <a asp-action="Index" class="text-white-50 d-block mt-3 text-decoration-none small">Back to Directory</a>
+        </div>
+    </div>
+</div>

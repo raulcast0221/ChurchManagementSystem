@@ -1,0 +1,148 @@
+﻿@model IEnumerable<ChurchManagementSystem.Models.ChurchEvent>
+
+@{
+    ViewData["Title"] = "Calendario de Ministerios";
+}
+
+<style>
+    body {
+        background-color: #2b332b;
+        background-image: linear-gradient(180deg, #2b332b 0%, #1e241e 100%);
+        color: #ffffff;
+        font-family: 'Inter', sans-serif;
+        min-height: 100vh;
+    }
+
+    .page-header {
+        padding: 40px 0;
+        text-align: center;
+    }
+
+    .btn-bubbly {
+        background: #ffeb3b; /* Matching the Yellow Schedule Card */
+        color: #1e241e;
+        border-radius: 50px;
+        padding: 12px 30px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        border: none;
+        transition: 0.3s;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+        .btn-bubbly:hover {
+            background: #fff176;
+            transform: scale(1.05);
+            color: #1e241e;
+        }
+
+    /* Bubbly Event Card */
+    .event-card {
+        background: rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(12px);
+        border-radius: 30px;
+        padding: 30px;
+        margin-bottom: 25px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        transition: 0.3s;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+        .event-card:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: #ffeb3b;
+            transform: translateY(-5px);
+        }
+
+    .event-date-box {
+        text-align: center;
+        min-width: 80px;
+        padding-right: 25px;
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
+        margin-right: 25px;
+    }
+
+    .date-day {
+        font-size: 1.8rem;
+        font-weight: 900;
+        line-height: 1;
+        display: block;
+    }
+
+    .date-month {
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        color: #ffeb3b;
+        font-weight: 700;
+    }
+
+    .ministry-info h3 {
+        margin: 0;
+        font-weight: 800;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        font-size: 1.4rem;
+    }
+
+    .time-badge {
+        background: rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+        padding: 4px 12px;
+        border-radius: 15px;
+        font-size: 0.85rem;
+        display: inline-block;
+        margin-top: 8px;
+    }
+
+    .action-icons a {
+        color: rgba(255,255,255,0.5);
+        margin-left: 15px;
+        transition: 0.3s;
+        text-decoration: none;
+    }
+
+        .action-icons a:hover {
+            color: #ffeb3b;
+        }
+</style>
+
+<div class="container">
+    <div class="page-header">
+        <h1 class="fw-bold mb-3" style="letter-spacing: 5px;">SCHEDULE</h1>
+        <a asp-action="Create" class="btn btn-bubbly">+ Add New Event</a>
+    </div>
+
+    <div class="row">
+        @foreach (var item in Model)
+        {
+            <div class="col-12">
+                <div class="event-card">
+                    <div class="d-flex align-items-center">
+                        <div class="event-date-box">
+                            <span class="date-month">@item.EventDate.ToString("MMM")</span>
+                            <span class="date-day">@item.EventDate.ToString("dd")</span>
+                        </div>
+
+                        <div class="ministry-info">
+                            <h3>@item.MinistryName</h3>
+                            <div class="time-badge">
+                                <i class="bi bi-clock-fill me-1"></i> @item.EventDate.ToString("t")
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="action-icons">
+                        <a asp-action="Edit" asp-route-id="@item.Id" title="Edit"><i class="bi bi-pencil-square fs-4"></i></a>
+                        <a asp-action="Details" asp-route-id="@item.Id" title="Details"><i class="bi bi-info-circle fs-4"></i></a>
+                        <a asp-action="Delete" asp-route-id="@item.Id" title="Delete" class="text-danger"><i class="bi bi-trash fs-4"></i></a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,28 @@
+﻿@using Microsoft.AspNetCore.Identity
+@inject SignInManager<IdentityUser> SignInManager
+@inject UserManager<IdentityUser> UserManager
+
+<ul class="navbar-nav">
+    @if (SignInManager.IsSignedIn(User))
+    {
+        <li class="nav-item">
+            <a class="nav-link text-white fw-bold" asp-area="Identity" asp-page="/Account/Manage/Index">
+                Hola, @User.Identity?.Name!
+            </a>
+        </li>
+        <li class="nav-item">
+            <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
+                <button type="submit" class="btn-logout-small">LOGOUT</button>
+            </form>
+        </li>
+    }
+    else
+    {
+        <li class="nav-item">
+            <a class="btn-login-nav" asp-area="Identity" asp-page="/Account/LeaderLogin">LEADER LOGIN</a>
+        </li>
+        <li class="nav-item ms-2">
+            <a class="btn-login-nav" asp-controller="Auth" asp-action="PhoneLogin">VOLUNTEER SIGN IN</a>
+        </li>
+    }
+</ul>

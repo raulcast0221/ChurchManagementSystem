@@ -1,0 +1,61 @@
+@{
+    ViewData["Title"] = "Phone Login";
+}
+
+<div class="container" style="max-width:420px;margin:80px auto;">
+    <div style="background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));padding:26px;border-radius:12px;">
+        <h3 style="margin-bottom:8px;">Sign in with your phone</h3>
+        <p style="opacity:.8;margin-bottom:18px;">Enter the phone number you used to register. We'll send a code by SMS.</p>
+
+        <form id="phoneForm" asp-action="SendCode" method="post">
+            @Html.AntiForgeryToken()
+            <div id="phoneError"></div>
+            <div class="mb-3">
+                <label class="control-label">Phone Number</label>
+                <input name="phoneNumber" class="form-control" placeholder="+17855551234" />
+            </div>
+            <button type="submit" class="btn btn-primary">Send Code</button>
+        </form>
+        <script>
+            (function(){
+                var form = document.getElementById('phoneForm');
+                if (!form) return;
+                form.addEventListener('submit', function(e){
+                    e.preventDefault();
+                    var formData = new FormData(form);
+                    var token = form.querySelector('input[name="__RequestVerificationToken"]').value;
+                    fetch(form.action, {
+                        method: 'POST',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token },
+                        body: formData,
+                        credentials: 'same-origin'
+                    }).then(function(res){ return res.json(); }).then(function(data){
+                        if (data && data.success) {
+                            // Render inline verify form
+                            var container = form.parentElement;
+                            container.innerHTML = '<h3 style="margin-bottom:8px;">Enter verification code</h3>' +
+                                '<p style="opacity:.8;margin-bottom:18px;">We sent a code to <strong>' + data.phone + '</strong></p>' +
+                                '<div id="verifyError"></div>' +
+                                '<form id="verifyInline">' +
+                                '<input type="hidden" name="phoneNumber" value="' + data.phone + '" />' +
+                                '<div class="mb-3"><label class="control-label">Code</label><input name="code" class="form-control" placeholder="123456" /></div>' +
+                                '<button type="submit" class="btn btn-primary">Verify & Sign in</button>' +
+                                '</form>';
+
+                            // attach handler
+                            var vform = document.getElementById('verifyInline');
+                            vform.addEventListener('submit', function(ev){
+                                ev.preventDefault();
+                                var vdata = new FormData(vform);
+                                fetch('@Url.Action("Verify","Auth")', { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: vdata, credentials: 'same-origin' })
+                                    .then(function(res){ if(res.ok) return res.json(); return res.json().then(function(j){ throw j; }); })
+                                    .then(function(d){ if(d && d.success && d.redirect) window.location = d.redirect; })
+                                    .catch(function(err){ document.getElementById('verifyError').innerHTML = '<div class="alert alert-danger">' + (err && err.error ? err.error : 'Verification failed') + '</div>'; });
+                            });
+                        }
+                    }).catch(function(err){ document.getElementById('phoneError').innerHTML = '<div class="alert alert-danger">Could not send code.</div>'; });
+                });
+            })();
+        </script>
+    </div>
+</div>

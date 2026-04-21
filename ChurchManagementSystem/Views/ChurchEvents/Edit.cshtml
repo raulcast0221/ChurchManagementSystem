@@ -1,0 +1,84 @@
+﻿@model ChurchManagementSystem.Models.ChurchEvent
+
+@{
+    ViewData["Title"] = "Editar Evento";
+}
+
+<style>
+    body {
+        background-color: #2b332b;
+        background-image: linear-gradient(180deg, #2b332b 0%, #1e241e 100%);
+        color: #ffffff;
+        font-family: 'Inter', sans-serif;
+    }
+
+    .form-container {
+        max-width: 500px;
+        margin: 60px auto;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 35px;
+        padding: 40px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .form-control {
+        background: rgba(0, 0, 0, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 15px;
+        color: white !important;
+        padding: 12px 20px;
+        margin-bottom: 20px;
+    }
+
+        .form-control:focus {
+            background: rgba(0, 0, 0, 0.3);
+            border-color: #ffeb3b;
+            box-shadow: none;
+        }
+
+    .control-label {
+        color: #ffeb3b;
+        font-weight: 700;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        margin-left: 10px;
+        margin-bottom: 5px;
+    }
+
+    .btn-save-event {
+        background: #ffeb3b;
+        color: #1e241e;
+        border-radius: 50px;
+        padding: 15px;
+        width: 100%;
+        border: none;
+        font-weight: 800;
+        text-transform: uppercase;
+        margin-top: 20px;
+        transition: 0.3s;
+    }
+
+        .btn-save-event:hover {
+            background: #fff176;
+            transform: scale(1.02);
+        }
+</style>
+
+<div class="container">
+    <div class="form-container">
+        <h2 class="text-center fw-bold mb-4" style="letter-spacing: 2px;">Edit Event</h2>
+        <form asp-action="Edit">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="Id" />
+
+            <label class="control-label">Ministry Name</label>
+            <input asp-for="MinistryName" class="form-control" placeholder="e.g. Equipo de Sonido" />
+
+            <label class="control-label">Event Date & Time</label>
+            <input asp-for="EventDate" class="form-control" type="datetime-local" />
+
+            <button type="submit" class="btn btn-save-event">Update Schedule</button>
+            <a asp-action="Index" class="text-center d-block mt-3 text-white-50 text-decoration-none small">Cancel</a>
+        </form>
+    </div>
+</div>

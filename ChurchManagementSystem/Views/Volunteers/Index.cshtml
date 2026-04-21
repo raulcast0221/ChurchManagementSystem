@@ -1,0 +1,77 @@
+﻿@model IEnumerable<ChurchManagementSystem.Models.Volunteer>
+
+@{
+    ViewData["Title"] = "Directorio de Voluntarios";
+}
+
+@* Styles moved to wwwroot/css/custom.css and included globally via _Layout.cshtml *@
+
+<div class="container">
+    <div class="page-header">
+        <h1 class="fw-bold mb-3" style="letter-spacing: 5px;">VOLUNTARIOS</h1>
+        @if (User.IsInRole("Admin") || User.IsInRole("DepartmentHead"))
+        {
+            <a asp-action="Create" class="btn btn-bubbly">+ Add New Volunteer</a>
+        }
+    </div>
+
+    <div class="row">
+@{ var volunteers = Model.ToList(); }
+        @for (int i = 0; i < volunteers.Count; i++)
+        {
+            var item = volunteers[i];
+            <div class="col-12">
+                <div class="volunteer-card card-appear" style="animation-delay:@(i * 80)ms">
+                    <div class="d-flex align-items-center">
+                        <div class="avatar-circle">
+                            <span class="status-dot @(item.SmsOptIn ? "sms-yes" : "sms-no")" aria-hidden="true"></span>
+                            <span class="initials">@(!string.IsNullOrEmpty(item.FirstName) ? item.FirstName.Substring(0, 1) : "?")@(!string.IsNullOrEmpty(item.LastName) ? item.LastName.Substring(0, 1) : "")</span>
+                        </div>
+                        <div class="volunteer-info">
+                            <h4>@item.FirstName @item.LastName
+                                @if (item.SmsOptIn)
+                                {
+                                    <span class="badge-sms">SMS</span>
+                                }
+                            </h4>
+
+                            @* --- STEP 2: PRIVACY MASKING --- *@
+                            @* Show phone only to privileged roles. Emails have been removed from the model and UI. *@
+                            @if (User.IsInRole("Admin") || User.IsInRole("DepartmentHead"))
+                            {
+                                <div class="phone-pill">
+                                    <i class="bi bi-telephone-fill me-1"></i> @item.PhoneNumber
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="phone-pill" style="background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.5);">
+                                    <i class="bi bi-lock-fill me-1"></i> Phone Private
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="action-links">
+                        @* --- STEP 3: PROTECTING ACTIONS --- *@
+                        @if (User?.Identity?.IsAuthenticated ?? false)
+                        {
+                            <a asp-action="Details" asp-route-id="@item.Id" title="Details"><i class="bi bi-eye fs-5"></i></a>
+                        }
+                        else
+                        {
+                            @* Hide details link for anonymous users to avoid redirecting them to the login page. *@
+                            <span class="text-muted" title="Sign in to view details"><i class="bi bi-eye fs-5"></i></span>
+                        }
+
+                        @if (User.IsInRole("Admin") || User.IsInRole("DepartmentHead"))
+                        {
+                            <a asp-action="Edit" asp-route-id="@item.Id" title="Edit"><i class="bi bi-pencil-square fs-5"></i></a>
+                            <a asp-action="Delete" asp-route-id="@item.Id" title="Delete" class="text-danger"><i class="bi bi-trash fs-5"></i></a>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>

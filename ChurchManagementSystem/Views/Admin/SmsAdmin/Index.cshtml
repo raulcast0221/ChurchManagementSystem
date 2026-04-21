@@ -1,0 +1,54 @@
+@model IEnumerable<ChurchManagementSystem.Models.SmsLog>
+
+@{
+    ViewData["Title"] = "SMS Logs";
+}
+
+<h1>SMS Logs</h1>
+
+<div class="mb-3">
+    <form method="post" asp-action="SendTest">
+        @Html.AntiForgeryToken()
+        <div class="row g-2">
+            <div class="col-auto">
+                <input name="phoneNumber" class="form-control" placeholder="+1XXXXXXXXXX" />
+            </div>
+            <div class="col">
+                <input name="message" class="form-control" placeholder="Test message" />
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">Send Test</button>
+            </div>
+        </div>
+    </form>
+    @if (TempData["SmsResult"] != null)
+    {
+        <div class="alert alert-info mt-2">@TempData["SmsResult"]</div>
+    }
+</div>
+
+<table class="table table-sm table-striped">
+    <thead>
+        <tr>
+            <th>When</th>
+            <th>Direction</th>
+            <th>Phone</th>
+            <th>Volunteer</th>
+            <th>Assignment</th>
+            <th>Message</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach(var item in Model)
+        {
+            <tr>
+                <td>@item.CreatedAt.ToLocalTime()</td>
+                <td>@item.Direction</td>
+                <td>@item.PhoneNumber</td>
+                <td>@item.VolunteerId</td>
+                <td>@item.AssignmentId</td>
+                <td>@item.Message</td>
+            </tr>
+        }
+    </tbody>
+</table>

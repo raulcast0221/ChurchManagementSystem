@@ -1,0 +1,60 @@
+@{
+    ViewData["Title"] = "Verify Code";
+}
+
+<div class="container" style="max-width:420px;margin:80px auto;">
+    <div style="background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));padding:26px;border-radius:12px;">
+        <h3 style="margin-bottom:8px;">Enter verification code</h3>
+        <p style="opacity:.8;margin-bottom:18px;">We sent a code to <strong>@ViewData["PhoneNumber"]</strong></p>
+
+        @if (ViewData["Error"] != null)
+        {
+            <div class="alert alert-danger">@ViewData["Error"]</div>
+        }
+
+        <form id="verifyForm" asp-action="Verify" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="phoneNumber" value="@ViewData["PhoneNumber"]" />
+            <div id="verifyError">
+                @if (ViewData["Error"] != null)
+                {
+                    <div class="alert alert-danger">@ViewData["Error"]</div>
+                }
+            </div>
+            <div class="mb-3">
+                <label class="control-label">Code</label>
+                <input name="code" class="form-control" placeholder="123456" />
+            </div>
+            <button type="submit" class="btn btn-primary">Verify & Sign in</button>
+        </form>
+        <script>
+            (function(){
+                var form = document.getElementById('verifyForm');
+                if (!form) return;
+                form.addEventListener('submit', function(e){
+                    e.preventDefault();
+                    var formData = new FormData(form);
+                    var token = form.querySelector('input[name="__RequestVerificationToken"]').value;
+
+                    fetch(form.action, {
+                        method: 'POST',
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'RequestVerificationToken': token
+                        },
+                        body: formData,
+                        credentials: 'same-origin'
+                    }).then(function(res){
+                        if (res.ok) return res.json();
+                        return res.json().then(function(j){ throw j; });
+                    }).then(function(data){
+                        if (data && data.success && data.redirect){ window.location = data.redirect; }
+                    }).catch(function(err){
+                        var container = document.getElementById('verifyError');
+                        container.innerHTML = '<div class="alert alert-danger">' + (err && err.error ? err.error : 'Verification failed') + '</div>';
+                    });
+                });
+            })();
+        </script>
+    </div>
+</div>

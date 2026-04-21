@@ -1,0 +1,88 @@
+﻿@model IEnumerable<ChurchManagementSystem.Models.ChurchEvent>
+@if (User.IsInRole("Admin") || User.IsInRole("DepartmentHead"))
+{
+    <div class="mb-4">
+        <a asp-action="Index" class="btn btn-primary">
+            <i class="bi bi-gear-fill"></i> Manage All Events (Admin View)
+        </a>
+        <a asp-action="Create" class="btn btn-success">
+            <i class="bi bi-plus-lg"></i> Create New Event
+        </a>
+    </div>
+}
+
+@{
+    ViewData["Title"] = "Available Shifts";
+}
+
+<style>
+    /* Keeping the ADV Dark/Glass Theme */
+    body {
+        background-color: #0a0c0a;
+        color: #ffffff;
+    }
+
+    .shift-header {
+        padding: 40px 0;
+        border-bottom: 1px solid rgba(197, 160, 89, 0.3);
+        margin-bottom: 30px;
+    }
+
+    .shift-card {
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 20px;
+        transition: transform 0.3s ease;
+    }
+
+        .shift-card:hover {
+            transform: scale(1.02);
+            background: rgba(255, 255, 255, 0.08);
+            border-color: #c5a059;
+        }
+
+    .text-gold {
+        color: #c5a059;
+    }
+</style>
+
+<div class="container">
+    <div class="shift-header text-center">
+        <h1 class="fw-bold" style="letter-spacing: 5px;">SERVICE OPPORTUNITIES</h1>
+        <p class="text-gold">Aliento de Vida | Salina, KS</p>
+    </div>
+
+    <div class="row">
+        @foreach (var item in Model)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="shift-card">
+                    <h3 class="text-gold fw-bold">@item.MinistryName</h3>
+                    <hr style="border-color: rgba(255,255,255,0.1);" />
+
+                    <div class="d-flex align-items-center mb-2">
+                        <i class="bi bi-calendar3 me-2 text-muted"></i>
+                        <span>@item.EventDate.ToString("dddd, MMM dd")</span>
+                    </div>
+
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="bi bi-clock me-2 text-muted"></i>
+                        <span>@item.EventDate.ToString("t")</span>
+                    </div>
+
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="bi bi-geo-alt me-2 text-muted"></i>
+                        <span class="small">@item.Location</span>
+                    </div>
+
+                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-light w-100">
+                        View Details / Sign Up
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+</div>
