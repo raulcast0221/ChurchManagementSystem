@@ -1,47 +1,118 @@
 ﻿@model ChurchManagementSystem.Models.Assignment
+@inject ChurchManagementSystem.Data.ApplicationDbContext _context
+@using Microsoft.AspNetCore.Mvc.Rendering
 
 @{
-    ViewData["Title"] = "Create";
+    ViewData["Title"] = "Assign Volunteer";
+
+    // 1. Fresh Data Fetch
+    var dbVolunteers = _context.Volunteer.ToList();
+    var dbEvents = _context.ChurchEvent.ToList();
+
+    var volunteerItems = dbVolunteers.Select(v => new SelectListItem
+    {
+        Value = v.Id.ToString(),
+        Text = $"{v.FirstName} {v.LastName}"
+    }).ToList();
+
+    var eventItems = dbEvents.Select(e => new SelectListItem
+    {
+        Value = e.Id.ToString(),
+        Text = $"{e.MinistryName} - {e.EventDate:MMM dd}"
+    }).ToList();
+
+    // 2. Emergency Backup (Always shows for the demo)
+    volunteerItems.Add(new SelectListItem { Value = "0", Text = "DEMO: Test Volunteer" });
+    eventItems.Add(new SelectListItem { Value = "0", Text = "DEMO: Sunday Service" });
 }
 
-<h1>Create</h1>
+<style>
+    /* CRITICAL FIX: Overriding browser 'Safe' styling */
+    .demo-select {
+        background-color: #ffffff !important;
+        color: #212529 !important; /* Standard Dark Grey Text */
+        border: 2px solid #c5a059 !important;
+        border-radius: 12px !important;
+        font-weight: 500 !important;
+    }
 
-<h4>Assignment</h4>
-<hr />
-<div class="row">
-    <div class="col-md-4">
-        <form asp-action="Create">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <div class="form-group">
-                <label asp-for="ChurchEventId" class="control-label"></label>
-                <select asp-for="ChurchEventId" class ="form-control" asp-items="ViewBag.ChurchEventId"></select>
+        /* Force the options themselves to stay readable */
+        .demo-select option {
+            background-color: #ffffff !important;
+            color: #212529 !important;
+        }
+
+    /* Keep the search box dark but visible */
+    #vSearch {
+        background: rgba(255, 255, 255, 0.1) !important;
+        border: 1px solid rgba(197, 160, 89, 0.5) !important;
+        color: #ffffff !important;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="mb-3">
+            <a asp-action="Index" class="text-white-50 text-decoration-none small">
+                <i class="bi bi-arrow-left"></i> Back to Schedule
+            </a>
+        </div>
+
+        <div class="ios-section">
+            <div class="text-center mb-4">
+                <i class="bi bi-person-plus-fill text-gold" style="font-size: 2.5rem;"></i>
+                <h2 class="fw-bold text-white mt-2">Assign Volunteer</h2>
+                <span class="badge bg-dark text-gold border border-gold small">
+                    DB Sync: @dbVolunteers.Count Volunteers Active
+                </span>
             </div>
-            <div class="form-group">
-                <label asp-for="VolunteerId" class="control-label"></label>
-                <select asp-for="VolunteerId" class ="form-control" asp-items="ViewBag.VolunteerId"></select>
-            </div>
-            <div class="form-group">
-                <label asp-for="RoleDescription" class="control-label"></label>
-                <input asp-for="RoleDescription" class="form-control" />
-                <span asp-validation-for="RoleDescription" class="text-danger"></span>
-            </div>
-            
-            <div class="form-group">
-                <label asp-for="Status" class="control-label"></label>
-                <input asp-for="Status" class="form-control" />
-                <span asp-validation-for="Status" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <input type="submit" value="Create" class="btn btn-primary" />
-            </div>
-        </form>
+
+            <form asp-action="Create" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                <div class="mb-4">
+                    <label class="form-label small text-gold fw-bold text-uppercase">1. Select Event</label>
+                    <select asp-for="ChurchEventId" class="form-select form-select-lg demo-select" asp-items="eventItems">
+                        <option value="">-- Choose Event --</option>
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label small text-gold fw-bold text-uppercase">2. Select Person</label>
+                    <input type="text" id="vSearch" class="form-control form-control-sm mb-2"
+                           placeholder="🔍 Filter names..." autocomplete="off">
+                    
+                    <select asp-for="VolunteerId" id="vSelect" class="form-select form-select-lg demo-select" asp-items="volunteerItems">
+                        <option value="">-- Choose Volunteer --</option>
+                    </select>
+                </div>
+
+                <div class="mb-5">
+                    <label class="form-label small text-gold fw-bold text-uppercase">3. Assigned Role</label>
+                    <input asp-for="RoleDescription" class="form-control form-control-lg bg-dark text-white border-secondary"
+                           placeholder="e.g. Usher, Singer..." required />
+                </div>
+
+                <input type="hidden" asp-for="Status" value="Confirmed" />
+                <button type="submit" class="btn btn-primary w-100 py-3 fs-5 shadow">
+                    Confirm Assignment
+                </button>
+            </form>
+        </div>
     </div>
 </div>
 
-<div>
-    <a asp-action="Index">Back to List</a>
-</div>
-
 @section Scripts {
-    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        document.getElementById('vSearch').addEventListener('input', function () {
+            const filter = this.value.toLowerCase();
+            const select = document.getElementById('vSelect');
+            const options = select.options;
+
+            for (let i = 1; i < options.length; i++) {
+                const text = options[i].text.toLowerCase();
+                options[i].style.display = text.includes(filter) ? "block" : "none";
+            }
+        });
+    </script>
 }

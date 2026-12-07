@@ -1,33 +1,193 @@
 ﻿@model ChurchManagementSystem.Models.Volunteer
 
 @{
-    ViewData["Title"] = "Perfil de Voluntario";
+    ViewData["Title"] = "Volunteer Profile";
+    var upcomingShifts = Model.Assignments?
+        .Where(a => a.ChurchEvent != null && a.ChurchEvent.EventDate >= DateTime.Now)
+        .OrderBy(a => a.ChurchEvent.EventDate)
+        .ToList();
+    var pastShifts = Model.Assignments?
+        .Where(a => a.ChurchEvent != null && a.ChurchEvent.EventDate < DateTime.Now)
+        .OrderByDescending(a => a.ChurchEvent.EventDate)
+        .ToList();
 }
 
-@* Styles moved to wwwroot/css/custom.css and included globally via _Layout.cshtml *@
+<style>
+    .profile-avatar {
+        width: 100px;
+        height: 100px;
+        background: #c5a059;
+        color: #1a1d1a;
+        font-size: 3rem;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 30px;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+        border: 4px solid #242824;
+    }
 
-<div class="container">
-    <div class="profile-container">
-        <div class="big-avatar">
-            @Model.FirstName.Substring(0, 1)@Model.LastName.Substring(0, 1)
+    .text-gold { color: #c5a059 !important; }
+
+    .shift-row {
+        background: rgba(255,255,255,0.03);
+        border: 1px solid rgba(255,255,255,0.07);
+        border-radius: 12px;
+        padding: 14px 18px;
+        margin-bottom: 10px;
+        transition: all 0.2s ease;
+    }
+
+    .shift-row:hover {
+        background: rgba(197, 160, 89, 0.06);
+        border-color: rgba(197, 160, 89, 0.3);
+    }
+
+    .status-badge {
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 1px;
+        padding: 4px 12px;
+        border-radius: 50px;
+        text-transform: uppercase;
+    }
+
+    .status-confirmed { background: rgba(40,167,69,0.15); color: #28a745; border: 1px solid #28a745; }
+    .status-pending   { background: rgba(255,193,7,0.15);  color: #ffc107; border: 1px solid #ffc107; }
+    .status-declined  { background: rgba(220,53,69,0.15);  color: #dc3545; border: 1px solid #dc3545; }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-md-10 col-lg-8">
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <a asp-action="Index" class="text-white-50 text-decoration-none small">
+                <i class="bi bi-arrow-left"></i> Back to Directory
+            </a>
+            @if (User.IsInRole("Admin") || User.IsInRole("DepartmentHead"))
+            {
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-warning">
+                    <i class="bi bi-pencil-fill me-1"></i> Edit
+                </a>
+            }
         </div>
 
-        <h1 class="fw-bold">@Model.FirstName @Model.LastName</h1>
+        @* Profile Card *@
+        <div class="card shadow-lg border-0 mb-4" style="background-color: #1a1d1a; border-radius: 25px; overflow: hidden;">
+            <div class="p-5 text-center" style="background: linear-gradient(180deg, #242824 0%, #1a1d1a 100%); border-bottom: 1px solid #333;">
+                <div class="profile-avatar mx-auto mb-3">
+                    @Model.FirstName.Substring(0, 1)
+                </div>
+                <h2 class="text-white fw-bold mb-1">@Model.FirstName @Model.LastName</h2>
+                <span class="badge @(Model.SmsOptIn ? "bg-success" : "bg-secondary") px-3 py-2">
+                    <i class="bi @(Model.SmsOptIn ? "bi-check-circle-fill" : "bi-dash-circle") me-1"></i>
+                    SMS @(Model.SmsOptIn ? "ENABLED" : "DISABLED")
+                </span>
+            </div>
 
-        @* Only show contact details to Admins/DepartmentHeads. Volunteers see name only. *@
-        @if (User.IsInRole("Admin") || User.IsInRole("DepartmentHead"))
-        {
-        @* Emails removed from the Volunteer model. Only show phone to privileged roles. *@
-        @if (User.IsInRole("Admin") || User.IsInRole("DepartmentHead"))
-        {
-            <div class="info-label">Phone Number</div>
-            <div class="info-value">@Model.PhoneNumber</div>
-        }
-        }
-
-        <div class="mt-5">
-            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn-bubbly-outline">Edit Profile</a>
-            <a asp-action="Index" class="text-white-50 d-block mt-3 text-decoration-none small">Back to Directory</a>
+            <div class="card-body p-4 p-lg-5">
+                <div class="row g-4">
+                    <div class="col-sm-6">
+                        <label class="text-gold small fw-bold text-uppercase mb-1" style="letter-spacing: 1px;">Email Address</label>
+                        <div class="text-white fs-5">@(string.IsNullOrEmpty(Model.Email) ? "Not Provided" : Model.Email)</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="text-gold small fw-bold text-uppercase mb-1" style="letter-spacing: 1px;">Phone Number</label>
+                        <div class="text-white fs-5">@Model.PhoneNumber</div>
+                    </div>
+                    <div class="col-12">
+                        <hr class="border-secondary opacity-25">
+                    </div>
+                    <div class="col-sm-4 text-center">
+                        <div style="font-size: 1.8rem; font-weight: 900; color: #c5a059;">@(Model.Assignments?.Count ?? 0)</div>
+                        <div class="text-white-50 small text-uppercase fw-bold">Total Shifts</div>
+                    </div>
+                    <div class="col-sm-4 text-center">
+                        <div style="font-size: 1.8rem; font-weight: 900; color: #28a745;">@(Model.Assignments?.Count(a => a.Status == "Confirmed") ?? 0)</div>
+                        <div class="text-white-50 small text-uppercase fw-bold">Confirmed</div>
+                    </div>
+                    <div class="col-sm-4 text-center">
+                        <div style="font-size: 1.8rem; font-weight: 900; color: #ffc107;">@(Model.Assignments?.Count(a => a.Status == "Pending") ?? 0)</div>
+                        <div class="text-white-50 small text-uppercase fw-bold">Pending</div>
+                    </div>
+                    <div class="col-12">
+                        <p class="text-white-50 small mb-0 text-center">
+                            Member since @DateTime.Now.ToString("yyyy") • Aliento de Vida
+                        </p>
+                    </div>
+                </div>
+            </div>
         </div>
+
+        @* Upcoming Shifts *@
+        <div class="card shadow-lg border-0 mb-4" style="background-color: #1a1d1a; border-radius: 25px; overflow: hidden;">
+            <div class="p-4" style="background-color: #242824; border-bottom: 1px solid #333;">
+                <h5 class="text-white fw-bold mb-0">
+                    <i class="bi bi-calendar-event text-gold me-2"></i> Upcoming Shifts
+                </h5>
+            </div>
+            <div class="p-4">
+                @if (upcomingShifts != null && upcomingShifts.Any())
+                {
+                    @foreach (var a in upcomingShifts)
+                    {
+                        <div class="shift-row d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="text-white fw-bold">@a.ChurchEvent.MinistryName</div>
+                                <div class="text-white-50 small">
+                                    <i class="bi bi-calendar3 me-1"></i>@a.ChurchEvent.EventDate.ToString("dddd, MMM dd")
+                                    <span class="ms-2"><i class="bi bi-clock me-1"></i>@a.ChurchEvent.EventDate.ToString("h:mm tt")</span>
+                                </div>
+                                <div class="text-white-50 small"><i class="bi bi-geo-alt me-1"></i>@a.ChurchEvent.Location</div>
+                            </div>
+                            <span class="status-badge status-@(a.Status.ToLower())">@a.Status</span>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <i class="bi bi-calendar-x text-white-50" style="font-size: 2rem;"></i>
+                        <p class="text-white-50 small mt-2 mb-0">No upcoming shifts scheduled.</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        @* Past Shifts *@
+        <div class="card shadow-lg border-0" style="background-color: #1a1d1a; border-radius: 25px; overflow: hidden;">
+            <div class="p-4" style="background-color: #242824; border-bottom: 1px solid #333;">
+                <h5 class="text-white fw-bold mb-0">
+                    <i class="bi bi-clock-history text-gold me-2"></i> Past Shifts
+                </h5>
+            </div>
+            <div class="p-4">
+                @if (pastShifts != null && pastShifts.Any())
+                {
+                    @foreach (var a in pastShifts)
+                    {
+                        <div class="shift-row d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="text-white fw-bold">@a.ChurchEvent.MinistryName</div>
+                                <div class="text-white-50 small">
+                                    <i class="bi bi-calendar3 me-1"></i>@a.ChurchEvent.EventDate.ToString("dddd, MMM dd, yyyy")
+                                </div>
+                                <div class="text-white-50 small"><i class="bi bi-geo-alt me-1"></i>@a.ChurchEvent.Location</div>
+                            </div>
+                            <span class="status-badge status-@(a.Status.ToLower())">@a.Status</span>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <i class="bi bi-hourglass text-white-50" style="font-size: 2rem;"></i>
+                        <p class="text-white-50 small mt-2 mb-0">No past shifts on record.</p>
+                    </div>
+                }
+            </div>
+        </div>
+
     </div>
 </div>

@@ -16,9 +16,12 @@ namespace ChurchManagementSystem.Models
 
         public string? Location { get; set; }
 
+        public int? MaxVolunteers { get; set; }
+        public string? Notes { get; set; }
+        public string? Department { get; set; }
+
         public string? CreatedByUserId { get; set; }
 
-        // Line 26: This must be INSIDE the ChurchEvent curly braces
         public virtual ICollection<Assignment> Assignments { get; set; } = new List<Assignment>();
     }
-} // This last bracket closes the Namespace
+}

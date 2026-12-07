@@ -3,34 +3,38 @@ using ChurchManagementSystem.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace ChurchManagementSystem.Controllers
 {
-    // Restricts the whole controller to logged-in Admins and Dept Heads by default
-    [Authorize(Roles = "Admin,DepartmentHead")]
     public class ChurchEventsController : Controller
     {
         private readonly ApplicationDbContext _context;
-        private readonly UserManager<IdentityUser> _userManager; // Add this
+        private readonly UserManager<IdentityUser> _userManager;
 
         public ChurchEventsController(ApplicationDbContext context, UserManager<IdentityUser> userManager)
         {
             _context = context;
-            _userManager = userManager; // Initialize it
+            _userManager = userManager;
         }
 
-        // --- PUBLIC VIEW FOR VOLUNTEERS ---
-        [AllowAnonymous] // Allows volunteers to see the schedule without an admin account
+        private string GetDepartmentFromEmail(string email)
+        {
+            return email?.Split('@')[0] switch
+            {
+                "ujieres" => "Ujieres",
+                "cocina" => "Cocina",
+                "maestras" => "Maestras",
+                "multimedia" => "Multimedia",
+                "misiones" => "Misiones",
+                _ => ""
+            };
+        }
+
         public async Task<IActionResult> AvailableShifts()
         {
-            // Pulls only upcoming shifts ordered by date
             var shifts = await _context.ChurchEvent
+                .Include(e => e.Assignments)
                 .Where(e => e.EventDate >= DateTime.Now)
                 .OrderBy(e => e.EventDate)
                 .ToListAsync();
@@ -38,51 +42,66 @@ namespace ChurchManagementSystem.Controllers
             return View(shifts);
         }
 
-        // GET: ChurchEvents (Admin View)
+        [Authorize(Roles = "Admin,DepartmentHead")]
         public async Task<IActionResult> Index()
         {
-            var currentUser = await _userManager.GetUserAsync(User);
-
-            // If Admin, show everything
             if (User.IsInRole("Admin"))
-            {
-                return View(await _context.ChurchEvent.ToListAsync());
-            }
+                return View(await _context.ChurchEvent.Include(e => e.Assignments).ToListAsync());
 
-            // If Dept Lead, show only their events
+            // Department Head only sees their own department's events
+            var email = User.Identity?.Name;
+            var department = GetDepartmentFromEmail(email);
+
             return View(await _context.ChurchEvent
-                .Where(e => e.CreatedByUserId == currentUser.Id)
+                .Include(e => e.Assignments)
+                .Where(e => e.Department == department)
                 .ToListAsync());
         }
 
-        // GET: ChurchEvents/Details/5
-        [AllowAnonymous] // Allows volunteers to view specific event info before signing up
         public async Task<IActionResult> Details(int? id)
         {
+            if (id == null) return NotFound();
+
             var churchEvent = await _context.ChurchEvent
-                .Include(e => e.Assignments)           // Get all assignments for this event
-                    .ThenInclude(a => a.Volunteer)    // For each assignment, get the person's name/phone
+                .Include(e => e.Assignments)
+                    .ThenInclude(a => a.Volunteer)
                 .FirstOrDefaultAsync(m => m.Id == id);
+
+            if (churchEvent == null) return NotFound();
 
             return View(churchEvent);
         }
 
-        // GET: ChurchEvents/Create
+        [Authorize(Roles = "Admin,DepartmentHead")]
         public IActionResult Create()
         {
+            if (User.IsInRole("DepartmentHead"))
+            {
+                var email = User.Identity?.Name;
+                var department = GetDepartmentFromEmail(email);
+                ViewBag.LockedMinistry = department;
+            }
             return View();
         }
 
-        // POST: ChurchEvents/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Id,MinistryName,EventDate,Location")] ChurchEvent churchEvent)
+        [Authorize(Roles = "Admin,DepartmentHead")]
+        public async Task<IActionResult> Create([Bind("Id,MinistryName,EventDate,Location,MaxVolunteers,Notes")] ChurchEvent churchEvent)
         {
             if (ModelState.IsValid)
             {
-                // Get the ID of the person currently logged in
                 var currentUser = await _userManager.GetUserAsync(User);
                 churchEvent.CreatedByUserId = currentUser?.Id;
+
+                // Tag the event with the department
+                if (User.IsInRole("DepartmentHead"))
+                {
+                    churchEvent.Department = GetDepartmentFromEmail(User.Identity?.Name);
+                    // Also set MinistryName to department if somehow empty
+                    if (string.IsNullOrEmpty(churchEvent.MinistryName))
+                        churchEvent.MinistryName = churchEvent.Department;
+                }
 
                 _context.Add(churchEvent);
                 await _context.SaveChangesAsync();
@@ -91,72 +110,80 @@ namespace ChurchManagementSystem.Controllers
             return View(churchEvent);
         }
 
-        // GET: ChurchEvents/Edit/5
+        [Authorize(Roles = "Admin,DepartmentHead")]
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null) return NotFound();
-
             var churchEvent = await _context.ChurchEvent.FindAsync(id);
             if (churchEvent == null) return NotFound();
+
+            // Department Head can only edit their own department's events
+            if (User.IsInRole("DepartmentHead"))
+            {
+                var department = GetDepartmentFromEmail(User.Identity?.Name);
+                if (churchEvent.Department != department) return Forbid();
+                ViewBag.LockedMinistry = department;
+            }
 
             return View(churchEvent);
         }
 
-        // POST: ChurchEvents/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,MinistryName,EventDate,Location")] ChurchEvent churchEvent)
+        [Authorize(Roles = "Admin,DepartmentHead")]
+        public async Task<IActionResult> Edit(int id, [Bind("Id,MinistryName,EventDate,Location,MaxVolunteers,Notes,Department")] ChurchEvent churchEvent)
         {
             if (id != churchEvent.Id) return NotFound();
 
+            // Department Head can only edit their own department's events
+            if (User.IsInRole("DepartmentHead"))
+            {
+                var department = GetDepartmentFromEmail(User.Identity?.Name);
+                if (churchEvent.Department != department) return Forbid();
+            }
+
             if (ModelState.IsValid)
             {
-                try
-                {
-                    _context.Update(churchEvent);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!ChurchEventExists(churchEvent.Id)) return NotFound();
-                    else throw;
-                }
+                _context.Update(churchEvent);
+                await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
             return View(churchEvent);
         }
 
-        // GET: ChurchEvents/Delete/5
+        [Authorize(Roles = "Admin,DepartmentHead")]
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null) return NotFound();
+            var churchEvent = await _context.ChurchEvent.FirstOrDefaultAsync(m => m.Id == id);
 
-            var churchEvent = await _context.ChurchEvent
-                .FirstOrDefaultAsync(m => m.Id == id);
+            // Department Head can only delete their own department's events
+            if (User.IsInRole("DepartmentHead"))
+            {
+                var department = GetDepartmentFromEmail(User.Identity?.Name);
+                if (churchEvent?.Department != department) return Forbid();
+            }
 
-            if (churchEvent == null) return NotFound();
-
-            return View(churchEvent);
+            return churchEvent == null ? NotFound() : View(churchEvent);
         }
 
-        // POST: ChurchEvents/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin,DepartmentHead")]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var churchEvent = await _context.ChurchEvent.FindAsync(id);
+            var churchEvent = await _context.ChurchEvent
+                .Include(e => e.Assignments)
+                .FirstOrDefaultAsync(e => e.Id == id);
+
             if (churchEvent != null)
             {
+                _context.Assignment.RemoveRange(churchEvent.Assignments);
                 _context.ChurchEvent.Remove(churchEvent);
             }
 
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
-        }
-
-        private bool ChurchEventExists(int id)
-        {
-            return _context.ChurchEvent.Any(e => e.Id == id);
         }
     }
 }

@@ -1,25 +1,48 @@
 ﻿@model ErrorViewModel
 @{
-    ViewData["Title"] = "Error";
+    ViewData["Title"] = "Something went wrong";
 }
 
-<h1 class="text-danger">Error.</h1>
-<h2 class="text-danger">An error occurred while processing your request.</h2>
+<style>
+    .text-gold {
+        color: #c5a059 !important;
+    }
+</style>
 
-@if (Model.ShowRequestId)
-{
-    <p>
-        <strong>Request ID:</strong> <code>@Model.RequestId</code>
-    </p>
-}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6 text-center">
+        <div class="card shadow-lg border-0 p-5" style="background-color: #1a1d1a; border-radius: 25px;">
 
-<h3>Development Mode</h3>
-<p>
-    Swapping to <strong>Development</strong> environment will display more detailed information about the error that occurred.
-</p>
-<p>
-    <strong>The Development environment shouldn't be enabled for deployed applications.</strong>
-    It can result in displaying sensitive information from exceptions to end users.
-    For local debugging, enable the <strong>Development</strong> environment by setting the <strong>ASPNETCORE_ENVIRONMENT</strong> environment variable to <strong>Development</strong>
-    and restarting the app.
-</p>
+            <div class="d-inline-flex align-items-center justify-content-center mb-4 mx-auto"
+                 style="width: 90px; height: 90px; background: rgba(220,53,69,0.1); border: 2px solid rgba(220,53,69,0.3); border-radius: 25px; font-size: 2.8rem; color: #dc3545;">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+
+            <h1 class="text-white fw-bold mb-2">Oops!</h1>
+            <h5 class="text-white-50 mb-4">Something went wrong on our end.</h5>
+
+            @if (Model?.ShowRequestId == true)
+            {
+                <div class="mb-4 p-3" style="background: rgba(255,255,255,0.03); border-radius: 12px; border: 1px solid #333;">
+                    <div class="text-gold small fw-bold text-uppercase mb-1">Request ID</div>
+                    <code class="text-white-50 small">@Model.RequestId</code>
+                </div>
+            }
+
+            <p class="text-white-50 small mb-4">
+                Don't worry — your data is safe. Try going back or returning to the home page.
+            </p>
+
+            <div class="d-flex gap-3 justify-content-center">
+                <a href="javascript:history.back()" class="btn px-4 py-2 fw-bold"
+                       style="background: rgba(197,160,89,0.1); border: 1px solid rgba(197,160,89,0.4); color: #c5a059; border-radius: 50px;">
+                    <i class="bi bi-arrow-left me-2"></i>Go Back
+                </a>
+                <a asp-controller="Home" asp-action="Index" class="btn px-4 py-2 fw-bold"
+                       style="background: #c5a059; color: #1a1d1a; border-radius: 50px; border: none;">
+                    <i class="bi bi-house-fill me-2"></i>Home
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

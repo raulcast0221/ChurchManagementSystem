@@ -1,0 +1,31 @@
+﻿@model ChurchManagementSystem.Models.Assignment
+
+@{
+    ViewData["Title"] = "Shift Response";
+    bool confirmed = Model.Status == "Confirmed";
+}
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6 text-center">
+        <div class="card shadow-lg border-0 p-5" style="background-color: #1a1d1a; border-radius: 25px;">
+            <div class="mb-4">
+                <div class="d-inline-flex align-items-center justify-content-center mb-3"
+                     style="width: 80px; height: 80px; background: @(confirmed ? "#28a745" : "#dc3545"); border-radius: 25px; font-size: 2.5rem; color: white;">
+                    <i class="bi @(confirmed ? "bi-check-lg" : "bi-x-lg")"></i>
+                </div>
+                <h2 class="text-white fw-bold">@(confirmed ? "Shift Confirmed!" : "Shift Declined")</h2>
+                <p class="text-white-50">
+                    @if (confirmed)
+                    {
+                        <span>Thank you <strong class="text-gold">@Model.Volunteer.FirstName</strong>! You're confirmed for <strong class="text-gold">@Model.ChurchEvent.MinistryName</strong> on @Model.ChurchEvent.EventDate.ToString("dddd, MMM dd").</span>
+                    }
+                    else
+                    {
+                        <span>No worries <strong class="text-gold">@Model.Volunteer.FirstName</strong>. Your response for <strong class="text-gold">@Model.ChurchEvent.MinistryName</strong> has been recorded.</span>
+                    }
+                </p>
+            </div>
+            <p class="text-white-50 small">You can close this page. God bless! 🙏</p>
+        </div>
+    </div>
+</div>

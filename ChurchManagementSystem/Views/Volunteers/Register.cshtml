@@ -44,14 +44,6 @@
         padding: 12px 20px;
     }
 
-    .phone-note {
-        font-size: 0.8rem;
-        color: #ffeb3b; /* Yellow to grab attention */
-        margin-top: -15px;
-        margin-bottom: 20px;
-        font-style: italic;
-    }
-
     .btn-register-gold {
         background: #c5a059;
         color: white;
@@ -76,7 +68,7 @@
         <h2 class="fw-bold mb-2">CREAR CUENTA</h2>
         <p class="text-white-50 mb-4">Regístrese para unirse a los ministerios.</p>
 
-        <form asp-action="Register" method="post">
+        <form asp-action="Register" method="post" id="registerForm">
             @Html.AntiForgeryToken()
             <div class="text-start">
                 <label class="form-label-custom">Nombre / First Name</label>
@@ -86,11 +78,13 @@
                 <input type="text" asp-for="LastName" class="form-control form-control-lg" placeholder="Ej: Garcia" required />
 
                 <label class="form-label-custom">Teléfono / Phone Number</label>
-                <input type="tel" asp-for="PhoneNumber" class="form-control form-control-lg" placeholder="+17855555555" required />
-                <p class="phone-note text-center">
-                    <i class="bi bi-info-circle me-1"></i>
-                    Importante: Use <b>+1</b> antes de su número (Ej: +1785...)
-                </p>
+                <div class="input-group mb-3">
+                    <span class="input-group-text fw-bold" style="background: #c5a059; color: #1a1d1a; border: none; border-radius: 15px 0 0 15px; font-size: 1rem;">+1</span>
+                    <input type="tel" id="phoneInput" class="form-control form-control-lg"
+                           placeholder="7855555555" required
+                           style="border-radius: 0 15px 15px 0 !important; margin-bottom: 0 !important;" />
+                    <input type="hidden" asp-for="PhoneNumber" id="fullPhone" />
+                </div>
             </div>
 
             <button type="submit" class="btn btn-register-gold mt-2">CREAR MI CUENTA</button>
@@ -99,3 +93,12 @@
         <a asp-controller="Home" asp-action="Index" class="text-white-50 d-block mt-4 text-decoration-none small">Regresar al Inicio</a>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', function () {
+            var digits = document.getElementById('phoneInput').value.replace(/\D/g, '');
+            document.getElementById('fullPhone').value = '+1' + digits;
+        });
+    </script>
+}

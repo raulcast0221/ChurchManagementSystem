@@ -1,0 +1,36 @@
+﻿@{
+    ViewData["Title"] = "Page Not Found";
+}
+
+<style>
+    .text-gold {
+        color: #c5a059 !important;
+    }
+</style>
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6 text-center">
+        <div class="card shadow-lg border-0 p-5" style="background-color: #1a1d1a; border-radius: 25px;">
+
+            <div class="d-inline-flex align-items-center justify-content-center mb-4 mx-auto"
+                 style="width: 90px; height: 90px; background: rgba(197,160,89,0.08); border: 2px dashed rgba(197,160,89,0.3); border-radius: 25px; font-size: 2.8rem; color: #c5a059;">
+                <i class="bi bi-compass"></i>
+            </div>
+
+            <h1 class="fw-black mb-2" style="font-size: 5rem; color: #c5a059; line-height: 1;">404</h1>
+            <h4 class="text-white fw-bold mb-2">Page Not Found</h4>
+            <p class="text-white-50 mb-4">The page you're looking for doesn't exist or has been moved.</p>
+
+            <div class="d-flex gap-3 justify-content-center">
+                <a href="javascript:history.back()" class="btn px-4 py-2 fw-bold"
+                       style="background: rgba(197,160,89,0.1); border: 1px solid rgba(197,160,89,0.4); color: #c5a059; border-radius: 50px;">
+                    <i class="bi bi-arrow-left me-2"></i>Go Back
+                </a>
+                <a asp-controller="Home" asp-action="Index" class="btn px-4 py-2 fw-bold"
+                       style="background: #c5a059; color: #1a1d1a; border-radius: 50px; border: none;">
+                    <i class="bi bi-house-fill me-2"></i>Home
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,58 @@
+﻿@model ChurchManagementSystem.Models.Volunteer
+
+@{
+    ViewData["Title"] = "Assign Shift";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+
+        <div class="mb-3">
+            <a asp-action="Index" class="text-white-50 text-decoration-none small">
+                <i class="bi bi-arrow-left"></i> Back to Directory
+            </a>
+        </div>
+
+        <div class="card shadow-lg border-0" style="background-color: #1a1d1a; border-radius: 20px; overflow: hidden;">
+            <div class="p-4 text-center" style="background-color: #242824; border-bottom: 1px solid #333;">
+                <div class="d-inline-flex align-items-center justify-content-center mb-3"
+                     style="width: 60px; height: 60px; background: #c5a059; border-radius: 15px; color: #1a1d1a; font-size: 1.8rem;">
+                    <i class="bi bi-calendar-plus"></i>
+                </div>
+                <h2 class="text-white fw-bold mb-0">Assign a Shift</h2>
+                <p class="text-white-50 small">Manually assign <span class="text-gold fw-bold">@Model.FirstName @Model.LastName</span> to an upcoming event</p>
+            </div>
+
+            <div class="card-body p-4 p-lg-5">
+                <form asp-controller="Volunteers" asp-action="AssignShift" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="VolunteerId" value="@Model.Id" />
+
+                    <div class="mb-4">
+                        <label class="form-label text-gold small fw-bold">SELECT EVENT</label>
+                        <select name="ChurchEventId" class="form-select" style="background-color: #ffffff; color: #000000; border: 2px solid #c5a059; border-radius: 10px; padding: 12px;">
+                            @foreach (var e in ViewBag.Events)
+                            {
+                                <option value="@e.Id">@e.MinistryName — @e.EventDate.ToString("MMM dd, h:mm tt")</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-5">
+                        <label class="form-label text-gold small fw-bold">ROLE DESCRIPTION</label>
+                        <input type="text" name="RoleDescription" class="form-control"
+                               placeholder="e.g. Lead Usher, Worship Team"
+                               style="background-color: #ffffff; color: #000000; border: 2px solid #c5a059; border-radius: 10px; padding: 12px;" />
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-lg py-3 fw-bold shadow"
+                                style="background-color: #c5a059; color: #1a1d1a; border-radius: 50px; border: none; letter-spacing: 1px;">
+                            <i class="bi bi-send-fill me-2"></i> Assign & Notify via SMS
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

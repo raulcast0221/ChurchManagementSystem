@@ -1,0 +1,203 @@
+﻿@model IEnumerable<ChurchManagementSystem.Models.Assignment>
+
+@{
+    ViewData["Title"] = "Check-In Dashboard";
+    var checkedIn = Model.Where(a => a.CheckedIn).ToList();
+    var notCheckedIn = Model.Where(a => !a.CheckedIn).ToList();
+    var totalCount = Model.Count();
+    var checkedInCount = checkedIn.Count;
+    var pct = totalCount > 0 ? (double)checkedInCount / totalCount * 100 : 0;
+}
+
+<style>
+    .text-gold {
+        color: #c5a059 !important;
+    }
+
+    .dashboard-card {
+        background: #1a1d1a;
+        border: 1px solid rgba(197,160,89,0.2);
+        border-radius: 20px;
+        padding: 24px;
+    }
+
+    .volunteer-row {
+        background: rgba(255,255,255,0.03);
+        border: 1px solid rgba(255,255,255,0.06);
+        border-radius: 12px;
+        padding: 12px 16px;
+        margin-bottom: 8px;
+        transition: all 0.2s ease;
+    }
+
+        .volunteer-row:hover {
+            background: rgba(197,160,89,0.05);
+            border-color: rgba(197,160,89,0.2);
+        }
+
+    .mini-avatar {
+        width: 36px;
+        height: 36px;
+        background: #444;
+        color: #c5a059;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        font-weight: bold;
+        font-size: 1rem;
+        border: 1px solid #555;
+        flex-shrink: 0;
+    }
+
+    .progress-bar-custom {
+        height: 12px;
+        border-radius: 50px;
+        background: linear-gradient(90deg, #28a745, #5cb85c);
+        transition: width 0.6s ease;
+    }
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="text-white fw-bold mb-0">
+            <i class="bi bi-person-check-fill me-2" style="color: #9c27b0;"></i>Check-In Dashboard
+        </h1>
+        <p class="text-white-50 small mb-0">@DateTime.Today.ToString("dddd, MMMM dd, yyyy")</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" class="btn px-4 py-2 fw-bold"
+               style="background: rgba(197,160,89,0.1); border: 1px solid rgba(197,160,89,0.3); color: #c5a059; border-radius: 50px;">
+            <i class="bi bi-arrow-left me-1"></i> Back
+        </a>
+        <a href="javascript:location.reload()" class="btn px-4 py-2 fw-bold"
+               style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #ffffff; border-radius: 50px;">
+            <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+        </a>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="text-center py-5">
+        <div class="d-inline-flex align-items-center justify-content-center mb-4"
+             style="width: 100px; height: 100px; background: rgba(197,160,89,0.08); border: 2px dashed rgba(197,160,89,0.3); border-radius: 30px;">
+            <i class="bi bi-calendar-x" style="font-size: 3.5rem; color: rgba(197,160,89,0.5);"></i>
+        </div>
+        <h4 class="text-white fw-bold mb-2">No Events Today</h4>
+        <p class="text-white-50">There are no confirmed assignments scheduled for today.</p>
+        <a asp-action="Index" class="btn px-4 py-2 fw-bold mt-2"
+               style="background: #c5a059; color: #1a1d1a; border-radius: 50px; border: none;">
+            <i class="bi bi-calendar me-2"></i>View All Assignments
+        </a>
+    </div>
+}
+else
+{
+    @* Summary Stats *@
+    <div class="row g-3 mb-4">
+        <div class="col-4">
+            <div class="dashboard-card text-center">
+                <div style="font-size: 2.2rem; font-weight: 900; color: #c5a059;">@totalCount</div>
+                <div class="text-white-50 small text-uppercase fw-bold">Expected</div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="dashboard-card text-center">
+                <div style="font-size: 2.2rem; font-weight: 900; color: #28a745;">@checkedInCount</div>
+                <div class="text-white-50 small text-uppercase fw-bold">Arrived</div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="dashboard-card text-center">
+                <div style="font-size: 2.2rem; font-weight: 900; color: #dc3545;">@notCheckedIn.Count</div>
+                <div class="text-white-50 small text-uppercase fw-bold">Missing</div>
+            </div>
+        </div>
+    </div>
+
+    @* Progress Bar *@
+    <div class="dashboard-card mb-4">
+        <div class="d-flex justify-content-between mb-2">
+            <span class="text-gold small fw-bold text-uppercase">Attendance Progress</span>
+            <span class="text-white small fw-bold">@checkedInCount / @totalCount (@pct.ToString("F0")%)</span>
+        </div>
+        <div style="background: rgba(255,255,255,0.07); border-radius: 50px; height: 12px;">
+            <div class="progress-bar-custom" style="width: @pct%;"></div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        @* Checked In *@
+        <div class="col-md-6">
+            <div class="dashboard-card h-100">
+                <h6 class="fw-bold text-uppercase mb-3" style="color: #28a745; letter-spacing: 1px;">
+                    <i class="bi bi-check-circle-fill me-2"></i>Checked In (@checkedInCount)
+                </h6>
+                @if (checkedIn.Any())
+                {
+                    @foreach (var a in checkedIn)
+                    {
+                        <div class="volunteer-row d-flex align-items-center justify-content-between">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="mini-avatar" style="background: rgba(40,167,69,0.2); color: #28a745; border-color: rgba(40,167,69,0.3);">
+                                    @a.Volunteer?.FirstName?.Substring(0, 1)
+                                </div>
+                                <div>
+                                    <div class="text-white fw-bold">@a.Volunteer?.FirstName @a.Volunteer?.LastName</div>
+                                    <div class="text-white-50 small">@a.ChurchEvent?.MinistryName</div>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <div class="small fw-bold" style="color: #28a745;">@a.CheckedInAt?.ToString("h:mm tt")</div>
+                                <div class="text-white-50" style="font-size: 0.65rem;">CHECKED IN</div>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="text-center py-4 text-white-50 small">No one has checked in yet.</div>
+                }
+            </div>
+        </div>
+
+        @* Not Checked In *@
+        <div class="col-md-6">
+            <div class="dashboard-card h-100">
+                <h6 class="fw-bold text-uppercase mb-3" style="color: #dc3545; letter-spacing: 1px;">
+                    <i class="bi bi-clock-fill me-2"></i>Not Yet Arrived (@notCheckedIn.Count)
+                </h6>
+                @if (notCheckedIn.Any())
+                {
+                    @foreach (var a in notCheckedIn)
+                    {
+                        <div class="volunteer-row d-flex align-items-center justify-content-between">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="mini-avatar" style="background: rgba(220,53,69,0.15); color: #dc3545; border-color: rgba(220,53,69,0.3);">
+                                    @a.Volunteer?.FirstName?.Substring(0, 1)
+                                </div>
+                                <div>
+                                    <div class="text-white fw-bold">@a.Volunteer?.FirstName @a.Volunteer?.LastName</div>
+                                    <div class="text-white-50 small">@a.ChurchEvent?.MinistryName — @a.ChurchEvent?.EventDate.ToString("h:mm tt")</div>
+                                </div>
+                            </div>
+                            <a asp-action="QrCode" asp-route-id="@a.Id"
+                                   class="btn btn-sm px-3"
+                                   style="background: rgba(156,39,176,0.15); border: 1px solid rgba(156,39,176,0.4); color: #9c27b0; border-radius: 50px; font-size: 0.75rem;">
+                                <i class="bi bi-qr-code me-1"></i>QR
+                            </a>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <i class="bi bi-trophy-fill" style="font-size: 2rem; color: #28a745;"></i>
+                        <p class="text-white-50 small mt-2 mb-0">Everyone has checked in! 🎉</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}

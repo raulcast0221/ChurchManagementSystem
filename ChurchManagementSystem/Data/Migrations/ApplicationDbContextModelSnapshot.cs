@@ -56,6 +56,11 @@ namespace ChurchManagementSystem.Data.Migrations
 
                     b.HasIndex("VolunteerId");
 
+                    b.HasIndex("ShortCode")
+                        .HasDatabaseName("IX_Assignment_ShortCode")
+                        .IsUnique()
+                        .HasFilter("[ShortCode] IS NOT NULL");
+
                     b.ToTable("Assignment", (string)null);
                 });
 

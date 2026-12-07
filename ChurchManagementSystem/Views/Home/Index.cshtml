@@ -2,285 +2,374 @@
 
 @{
     ViewData["Title"] = "Portal - Aliento de Vida";
+    bool isVolunteer = !User.IsInRole("Admin") && !User.IsInRole("DepartmentHead") && User.Identity.IsAuthenticated;
+    bool isGuest = !User.Identity.IsAuthenticated;
 }
 
 <style>
     body {
-        background-color: #2b332b;
-        background-image: linear-gradient(180deg, #2b332b 0%, #1e241e 100%);
+        background-color: #1e2b1e;
+        background-image: linear-gradient(180deg, #1e2b1e 0%, #0d120d 100%);
         color: #ffffff !important;
         font-family: 'Inter', 'Segoe UI', sans-serif;
         min-height: 100vh;
         margin: 0;
     }
-    /* Top Nav Login Button */
-    .btn-login-nav {
-        background: rgba(255, 255, 255, 0.1);
-        color: white !important;
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        border-radius: 12px;
-        padding: 8px 20px;
-        font-size: 0.75rem;
-        font-weight: 700;
-        letter-spacing: 1px;
-        text-decoration: none !important;
-        transition: all 0.3s ease;
-    }
 
-        .btn-login-nav:hover {
-            background: rgba(255, 255, 255, 0.2);
-            border-color: white;
-            transform: translateY(-1px);
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
         }
 
-    /* Logout Button */
-    .btn-logout-small {
-        background: transparent;
-        color: rgba(255,255,255,0.6);
-        border: 1px solid rgba(255,255,255,0.2);
-        border-radius: 10px;
-        padding: 4px 12px;
-        font-size: 0.65rem;
-        font-weight: 700;
-        margin-left: 10px;
-        transition: 0.3s;
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
     }
 
-        .btn-logout-small:hover {
-            color: #ff5252;
-            border-color: #ff5252;
+    @@keyframes fadeInDown {
+        from {
+            opacity: 0;
+            transform: translateY(-20px);
         }
 
-    /* Top Bar - Made transparent to remove the dark rectangle */
-    .erp-top-bar {
-        height: 60px;
-        display: flex;
-        align-items: center;
-        background: transparent; /* Changed from rgba(0,0,0,0.2) or solid colors */
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
     }
 
-    /* Welcome Section */
+    @@keyframes fadeIn {
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+
+    @@keyframes shimmer {
+        0% {
+            background-position: -200% center;
+        }
+
+        100% {
+            background-position: 200% center;
+        }
+    }
+
     .welcome-hero {
-        padding: 80px 0 20px 0; /* Increased top padding from 40px to 80px */
+        padding: 60px 0 20px 0;
         text-align: center;
-    }
-
-    .hero-logo-img {
-        height: 220px;
-        width: auto;
-        margin-bottom: 20px;
     }
 
     .hero-title {
         font-weight: 900;
-        letter-spacing: 10px;
-        font-size: 4rem;
-        color: #ffffff !important;
+        letter-spacing: 8px;
+        font-size: 4.2rem;
         text-transform: uppercase;
         margin: 0;
+        color: #ffffff;
+        text-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        animation: fadeInDown 0.7s ease both;
     }
 
     .hero-subtitle {
-        color: #ffffff !important;
-        letter-spacing: 6px;
-        font-size: 1rem;
-        font-weight: 300;
+        color: #c5a059 !important;
+        letter-spacing: 5px;
+        font-size: 1.1rem;
+        font-weight: 400;
         text-transform: uppercase;
         margin-bottom: 30px;
-        opacity: 0.8;
+        animation: fadeInDown 0.7s ease 0.15s both;
     }
 
-    /* Register Button */
-    .btn-register-hero {
-        background: rgba(197, 160, 89, 0.15);
-        color: #c5a059 !important;
-        border: 2px solid #c5a059;
-        border-radius: 50px;
-        padding: 12px 35px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 2px;
-        text-decoration: none !important;
-        transition: all 0.3s ease;
-        display: inline-block;
+    .hero-cta {
+        animation: fadeIn 0.7s ease 0.3s both;
     }
 
-        .btn-register-hero:hover {
-            background: #c5a059;
-            color: #ffffff !important;
-            transform: translateY(-3px);
-            box-shadow: 0 10px 20px rgba(197, 160, 89, 0.3);
-        }
-
-    /* Live Stats Bubbles */
     .stats-container {
-        display: flex;
-        justify-content: center;
-        gap: 20px;
-        margin: 40px 0;
+        animation: fadeIn 0.7s ease 0.45s both;
     }
 
-    .stat-bubble {
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 25px;
-        padding: 15px 25px;
-        text-align: center;
-        min-width: 150px;
-        backdrop-filter: blur(10px);
-    }
-
-    .stat-number {
-        font-size: 2rem;
-        font-weight: 900;
-        color: #c5a059;
-        text-shadow: 0 0 10px rgba(197, 160, 89, 0.4);
-        line-height: 1;
-    }
-
-    .stat-label {
-        font-size: 0.65rem;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        color: rgba(255,255,255,0.5);
-        margin-top: 5px;
-    }
-
-    /* DASHBOARD CARDS */
     .dashboard-card {
         border-radius: 30px;
-        padding: 50px 20px;
+        padding: 55px 20px;
         text-align: center;
         text-decoration: none !important;
         display: block;
-        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        transition: all 0.3s ease-in-out;
         border: none;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        position: relative;
     }
 
         .dashboard-card:hover {
-            transform: translateY(-12px) scale(1.02);
+            transform: translateY(-12px);
+            filter: brightness(1.1);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
         }
+
+    .card-animate-1 {
+        animation: fadeInUp 0.6s ease 0.5s both;
+    }
+
+    .card-animate-2 {
+        animation: fadeInUp 0.6s ease 0.65s both;
+    }
+
+    .card-animate-3 {
+        animation: fadeInUp 0.6s ease 0.8s both;
+    }
 
     .card-yellow-solid {
         background: #ffeb3b !important;
-        box-shadow: 0 10px 30px rgba(255, 235, 59, 0.2);
     }
+
+        .card-yellow-solid .card-icon, .card-yellow-solid .card-title {
+            color: #1a1d1a !important;
+        }
 
     .card-green-solid {
         background: #4caf50 !important;
-        box-shadow: 0 10px 30px rgba(76, 175, 80, 0.2);
     }
+
+        .card-green-solid .card-icon, .card-green-solid .card-title {
+            color: #ffffff !important;
+        }
 
     .card-blue-solid {
         background: #2196f3 !important;
-        box-shadow: 0 10px 30px rgba(33, 150, 243, 0.2);
     }
 
-    /* Card Icon & Title Colors */
-    .dashboard-card .card-icon, .dashboard-card .card-title {
-        color: #1e241e !important;
-    }
+        .card-blue-solid .card-icon, .card-blue-solid .card-title {
+            color: #ffffff !important;
+        }
 
     .card-icon {
-        font-size: 3.5rem;
+        font-size: 3.8rem;
         margin-bottom: 15px;
         display: block;
+        transition: transform 0.3s ease;
+    }
+
+    .dashboard-card:hover .card-icon {
+        transform: scale(1.15);
     }
 
     .card-title {
         font-weight: 900;
-        font-size: 1.4rem;
-        letter-spacing: 2px;
+        font-size: 1.5rem;
+        letter-spacing: 1px;
         text-transform: uppercase;
+    }
+
+    .stat-bubble {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(197, 160, 89, 0.4);
+        border-radius: 20px;
+        padding: 15px 35px;
+        backdrop-filter: blur(5px);
+        transition: all 0.3s ease;
+    }
+
+        .stat-bubble:hover {
+            background: rgba(197, 160, 89, 0.1);
+            border-color: #c5a059;
+            transform: translateY(-3px);
+        }
+
+    .stat-number {
+        font-size: 2.2rem;
+        font-weight: 900;
+        color: #c5a059;
+    }
+
+    .btn-register-hero {
+        background: #c5a059;
+        color: #1a1d1a !important;
+        border-radius: 50px;
+        padding: 14px 40px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        text-decoration: none !important;
+        display: inline-block;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        transition: all 0.3s ease;
+    }
+
+        .btn-register-hero:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 28px rgba(197, 160, 89, 0.4);
+            background: #d4b47a;
+        }
+
+    .pending-badge {
+        position: absolute;
+        top: -10px;
+        right: -10px;
+        background: #ff4444;
+        color: white;
+        font-size: 0.75rem;
+        font-weight: 900;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 10px rgba(255, 68, 68, 0.5);
+        animation: fadeIn 0.5s ease 1s both;
+        border: 2px solid #1e2b1e;
+    }
+
+    .votm-card {
+        background: linear-gradient(135deg, rgba(197,160,89,0.12), rgba(197,160,89,0.05));
+        border: 1px solid rgba(197,160,89,0.4);
+        border-radius: 20px;
+        padding: 20px 30px;
+        animation: fadeInUp 0.6s ease 0.9s both;
+        transition: all 0.3s ease;
+    }
+
+        .votm-card:hover {
+            background: linear-gradient(135deg, rgba(197,160,89,0.2), rgba(197,160,89,0.08));
+            border-color: #c5a059;
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(197,160,89,0.15);
+        }
+
+    .trophy-icon {
+        font-size: 2rem;
+        color: #c5a059;
+        filter: drop-shadow(0 0 8px rgba(197,160,89,0.5));
     }
 </style>
 
-
-
 <div class="container welcome-hero">
-    @if (TempData["SmsError"] != null)
-    {
-        <div class="row justify-content-center mb-3">
-            <div class="col-md-8">
-                <div class="alert alert-warning text-center" role="alert">
-                    @TempData["SmsError"]
-                </div>
-
-<div class="container mt-4">
-    <div class="row justify-content-center">
-        <div class="col-md-6">
-            <div class="card p-3" style="border-radius:18px;background:rgba(255,255,255,0.03);">
-                <h5 class="mb-2 text-center">Send Test SMS</h5>
-                <form asp-action="TestSms" method="post">
-                    @Html.AntiForgeryToken()
-                    <div class="mb-2">
-                        <input name="phone" class="form-control" placeholder="Recipient phone (E.164 or 7855551234)" />
-                    </div>
-                    <div class="mb-2">
-                        <input name="message" class="form-control" placeholder="Message (optional)" />
-                    </div>
-                    <div class="text-center">
-                        <button type="submit" class="btn btn-register-hero">Send Test SMS</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
-            </div>
-        </div>
-    }
-    @if (TempData["SmsSuccess"] != null)
-    {
-        <div class="row justify-content-center mb-3">
-            <div class="col-md-8">
-                <div class="alert alert-success text-center" role="alert">
-                    @TempData["SmsSuccess"]
-                </div>
-            </div>
-        </div>
-    }
-   
     <h1 class="hero-title">ALIENTO DE VIDA</h1>
     <p class="hero-subtitle">Hermanos en Cristo | Salina, KS</p>
 
-    <a asp-controller="Volunteers" asp-action="Register" class="btn-register-hero">
-        <i class="bi bi-person-plus-fill me-2"></i>NUEVO VOLUNTARIO / BECOME A VOLUNTEER
-    </a>
-
-    <div class="stats-container">
-        <div class="stat-bubble">
-            <div class="stat-number">@ViewBag.ActiveVolunteers</div>
-            <div class="stat-label">Voluntarios</div>
-        </div>
-        <div class="stat-bubble">
-            <div class="stat-number">@ViewBag.UpcomingEvents</div>
-            <div class="stat-label">Eventos</div>
-        </div>
+    <div class="hero-cta">
+        <a asp-controller="Volunteers" asp-action="Register" class="btn-register-hero mb-4">
+            <i class="bi bi-person-plus-fill me-2"></i>ÚNETE COMO VOLUNTARIO
+        </a>
     </div>
+
+    <div class="stats-container d-flex justify-content-center gap-3 mt-3 flex-wrap">
+        @if (isVolunteer || isGuest)
+        {
+            <div class="stat-bubble">
+                <div class="stat-number">@ViewBag.UpcomingEvents</div>
+                <div class="small text-white-50 text-uppercase fw-bold">Eventos</div>
+            </div>
+        }
+        else
+        {
+            <div class="stat-bubble">
+                <div class="stat-number">@ViewBag.ActiveVolunteers</div>
+                <div class="small text-white-50 text-uppercase fw-bold">Voluntarios</div>
+            </div>
+            <div class="stat-bubble">
+                <div class="stat-number">@ViewBag.UpcomingEvents</div>
+                <div class="small text-white-50 text-uppercase fw-bold">Eventos</div>
+            </div>
+            <div class="stat-bubble">
+                <div class="stat-number">@ViewBag.PendingApprovals</div>
+                <div class="small text-white-50 text-uppercase fw-bold">Pendientes</div>
+            </div>
+            <div class="stat-bubble">
+                <div class="stat-number">@ViewBag.ConfirmedShifts</div>
+                <div class="small text-white-50 text-uppercase fw-bold">Confirmados</div>
+            </div>
+        }
+    </div>
+
+    @* VOLUNTEER OF THE MONTH *@
+    @if (ViewBag.VotmName != null)
+    {
+        <div class="d-flex justify-content-center mt-4">
+            <div class="votm-card text-center">
+                <div class="small text-gold fw-bold text-uppercase mb-2" style="letter-spacing: 3px; color: #c5a059;">
+                    <i class="trophy-icon bi bi-trophy-fill me-2"></i>Voluntario del Mes
+                </div>
+                <div class="text-white fw-bold fs-4 mb-1">@ViewBag.VotmName</div>
+                <div class="text-white-50 small">
+                    @ViewBag.VotmShifts turno@(ViewBag.VotmShifts != 1 ? "s" : "") confirmado@(ViewBag.VotmShifts != 1 ? "s" : "") este mes
+                </div>
+            </div>
+        </div>
+    }
 </div>
 
-<div class="container pb-5">
+<div class="container pb-5 mt-4">
     <div class="row g-4 justify-content-center">
+
+        @* Yellow Card *@
         <div class="col-md-4">
-            <a asp-controller="ChurchEvents" asp-action="AvailableShifts" class="dashboard-card card-yellow-solid">
-                <i class="bi bi-calendar2-week card-icon"></i>
-                <span class="card-title">Schedule</span>
-            </a>
+            @if (User.IsInRole("Admin") || User.IsInRole("DepartmentHead"))
+            {
+                <a asp-controller="ChurchEvents" asp-action="Index" class="dashboard-card card-yellow-solid card-animate-1">
+                    <i class="bi bi-calendar2-week card-icon"></i>
+                    <span class="card-title">Horario</span>
+                </a>
+            }
+            else
+            {
+                <div class="dashboard-card card-yellow-solid card-animate-1 d-flex flex-column align-items-center justify-content-center">
+                    <i class="bi bi-calendar2-week card-icon"></i>
+                    <span class="card-title">Ver Horario</span>
+                    @if (User.Identity.IsAuthenticated)
+                    {
+                        <a asp-controller="ChurchEvents" asp-action="AvailableShifts" class="btn btn-sm btn-outline-dark mt-3 px-4">Pedir Turno</a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Auth" asp-action="PhoneLogin" class="btn btn-sm btn-outline-dark mt-3 px-4">Iniciar Sesión</a>
+                    }
+                </div>
+            }
         </div>
 
-        <div class="col-md-4">
-            <a asp-controller="Volunteers" asp-action="Index" class="dashboard-card card-green-solid">
-                <i class="bi bi-people-fill card-icon"></i>
-                <span class="card-title">Volunteers</span>
-            </a>
-        </div>
+        @* Green Card — Admin/DeptHead Only *@
+        @if (User.IsInRole("Admin") || User.IsInRole("DepartmentHead"))
+        {
+            <div class="col-md-4">
+                <a asp-controller="Volunteers" asp-action="Index" class="dashboard-card card-green-solid card-animate-2">
+                    <i class="bi bi-people-fill card-icon"></i>
+                    <span class="card-title">Voluntarios</span>
+                </a>
+            </div>
+        }
 
+        @* Blue Card — with pending badge for admins *@
         <div class="col-md-4">
-            <a asp-controller="Assignments" asp-action="Index" class="dashboard-card card-blue-solid">
+            <a asp-controller="Assignments" asp-action="Index" class="dashboard-card card-blue-solid card-animate-3">
+                @if ((User.IsInRole("Admin") || User.IsInRole("DepartmentHead")) && ViewBag.PendingApprovals > 0)
+                {
+                    <span class="pending-badge">@ViewBag.PendingApprovals</span>
+                }
                 <i class="bi bi-clipboard2-check card-icon"></i>
-                <span class="card-title">Assignments</span>
+                <span class="card-title">Asignaciones</span>
             </a>
         </div>
+
+        @* Portal Card — Volunteers Only *@
+        @if (!User.IsInRole("Admin") && !User.IsInRole("DepartmentHead") && User.Identity.IsAuthenticated && ViewBag.PortalVolunteerId != null)
+        {
+            <div class="col-md-4">
+                <a asp-controller="Volunteers" asp-action="Details" asp-route-id="@ViewBag.PortalVolunteerId"
+                   class="dashboard-card card-animate-3"
+                   style="background: linear-gradient(135deg, #9c27b0, #7b1fa2) !important;">
+                    <i class="bi bi-person-badge-fill card-icon" style="color: #ffffff;"></i>
+                    <span class="card-title" style="color: #ffffff;">Mi Portal</span>
+                    <div class="text-white-50 small mt-2">Bienvenido, @ViewBag.PortalVolunteerName!</div>
+                </a>
+            </div>
+        }
+
     </div>
 </div>

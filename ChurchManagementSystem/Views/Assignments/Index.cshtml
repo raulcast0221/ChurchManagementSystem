@@ -1,166 +1,183 @@
-﻿
-@model IEnumerable<ChurchManagementSystem.Models.Assignment>
+﻿@model IEnumerable<ChurchManagementSystem.Models.Assignment>
 
 @{
-    ViewData["Title"] = "My Schedule";
+    ViewData["Title"] = "Duty Roster";
 }
 
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="text-white fw-bold mb-0">Assignments</h1>
+        <p class="text-white-50">Manage volunteer schedules and role confirmations</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="CheckInDashboard" class="btn px-4 shadow fw-bold"
+           style="background-color: #9c27b0; color: #ffffff; border-radius: 50px; border: none;">
+            <i class="bi bi-person-check-fill me-1"></i> Check-In
+        </a>
+        <a asp-action="Create" class="btn px-4 shadow fw-bold" style="background-color: #c5a059; color: #1a1d1a; border-radius: 50px; letter-spacing: 1px;">
+            <i class="bi bi-plus-circle-fill"></i> New Assignment
+        </a>
+        <a asp-controller="Export" asp-action="Shifts" class="btn px-4 shadow fw-bold"
+           style="background-color: #1d6f42; color: #ffffff; border-radius: 50px; border: none;">
+            <i class="bi bi-file-earmark-excel-fill me-1"></i> Export
+        </a>
+    </div>
+</div>
+
+<div class="card shadow-lg border-0" style="background-color: #1a1d1a; border-radius: 15px; overflow: hidden;">
+    @* Search & Filter Section *@
+    <div class="p-3" style="background-color: #242824; border-bottom: 1px solid #333;">
+        <div class="input-group">
+            <span class="input-group-text bg-dark border-0 text-gold">
+                <i class="bi bi-search"></i>
+            </span>
+            <input type="text" id="rosterSearch" class="form-control bg-dark border-0 text-white"
+                   placeholder="Search by volunteer, event, or role...">
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle mb-0" id="rosterTable">
+            <thead>
+                <tr style="background-color: #121412;">
+                    <th class="ps-4 py-3 text-gold fw-bold">VOLUNTEER</th>
+                    <th class="text-gold fw-bold">EVENT / MINISTRY</th>
+                    <th class="text-gold fw-bold">ROLE</th>
+                    <th class="text-center text-gold fw-bold">STATUS</th>
+                    <th class="text-end pe-4 text-gold fw-bold">ACTIONS</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr style="border-bottom: 1px solid #2a2e2a;">
+                        <td class="ps-4 py-3">
+                            <div class="d-flex align-items-center">
+                                <div class="mini-avatar me-3">
+                                    @(item.Volunteer?.FirstName?.Substring(0, 1) ?? "?")
+                                </div>
+                                <div>
+                                    <div class="fw-bold text-white">@item.Volunteer?.FirstName @item.Volunteer?.LastName</div>
+                                    <div class="text-white-50 small" style="font-size: 0.75rem;">@item.Volunteer?.PhoneNumber</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="text-white fw-bold">@item.ChurchEvent?.MinistryName</div>
+                            <div class="text-info small">@item.ChurchEvent?.EventDate.ToString("MMM dd, h:mm tt")</div>
+                        </td>
+                        <td>
+                            <span class="badge bg-dark border border-secondary text-white-50 px-2 py-1">
+                                <i class="bi bi-briefcase-fill me-1 text-gold"></i> @item.RoleDescription
+                            </span>
+                            @if (!string.IsNullOrEmpty(item.VolunteerNote))
+                            {
+                                <div class="mt-1 small" style="font-size: 0.75rem; color: rgba(197,160,89,0.8);">
+                                    <i class="bi bi-chat-left-text me-1"></i>@item.VolunteerNote
+                                </div>
+                            }
+                        </td>
+                        <td class="text-center">
+                            @if (item.Status == "Confirmed")
+                            {
+                                <span class="badge rounded-pill bg-success text-white px-3">CONFIRMED</span>
+                            }
+                            else if (item.Status == "Pending")
+                            {
+                                <span class="badge rounded-pill bg-warning text-dark px-3">PENDING</span>
+                            }
+                            else
+                            {
+                                <span class="badge rounded-pill bg-danger text-white px-3">@item.Status</span>
+                            }
+                            @if (item.CheckedIn)
+                            {
+                                <div class="mt-1">
+                                    <span class="badge px-2 py-1" style="background: rgba(40,167,69,0.15); border: 1px solid #28a745; color: #28a745; border-radius: 50px; font-size: 0.65rem;">
+                                        <i class="bi bi-geo-fill me-1"></i>CHECKED IN @item.CheckedInAt?.ToString("h:mm tt")
+                                    </span>
+                                </div>
+                            }
+                        </td>
+                        <td class="text-end pe-4">
+                            <div class="btn-group">
+                                <a asp-action="QrCode" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info mx-1" title="QR Check-In">
+                                    <i class="bi bi-qr-code"></i>
+                                </a>
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-warning mx-1">
+                                    <i class="bi bi-pencil-square"></i>
+                                </a>
+                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger mx-1">
+                                    <i class="bi bi-trash3-fill"></i>
+                                </a>
+
+                                @if (User.IsInRole("Admin") || User.IsInRole("DepartmentHead"))
+                                {
+                                    if (item.Status == "Pending")
+                                    {
+                                        <form asp-action="ConfirmAssignment" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button type="submit" class="btn btn-sm btn-success mx-1">
+                                                <i class="bi bi-check-lg"></i>
+                                            </button>
+                                        </form>
+
+                                        <form asp-action="DenyAssignment" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button type="submit" class="btn btn-sm btn-danger mx-1">
+                                                <i class="bi bi-x-lg"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
 <style>
-    body {
-        background-color: #1e241e;
-        background-image: linear-gradient(180deg, #2b332b 0%, #1e241e 100%);
-        color: #ffffff;
-        font-family: 'Inter', sans-serif;
-        min-height: 100vh;
+    .text-gold {
+        color: #c5a059 !important;
     }
 
-    .schedule-header {
-        padding: 60px 0 40px;
-        text-align: center;
-    }
-
-    .schedule-container {
-        max-width: 700px;
-        margin: 0 auto;
-        padding: 0 15px;
-    }
-
-    /* The Sleek Card */
-    .schedule-card {
-        background: rgba(255, 255, 255, 0.05);
-        backdrop-filter: blur(15px);
-        -webkit-backdrop-filter: blur(15px);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 24px;
-        padding: 20px;
-        margin-bottom: 20px;
-        display: flex;
-        align-items: center;
-        transition: transform 0.3s ease, border-color 0.3s ease;
-    }
-
-    .schedule-card:hover {
-        transform: translateY(-5px);
-        border-color: #c5a059;
-        background: rgba(255, 255, 255, 0.08);
-    }
-
-    /* Calendar Date Badge */
-    .date-badge {
-        background: #c5a059;
-        color: #1e241e;
-        border-radius: 16px;
-        min-width: 75px;
-        height: 75px;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        text-align: center;
-        margin-right: 20px;
-        box-shadow: 0 8px 15px rgba(0,0,0,0.2);
-    }
-
-    .date-badge .month {
-        font-size: 0.7rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        line-height: 1;
-    }
-
-    .date-badge .day {
-        font-size: 1.6rem;
-        font-weight: 900;
-        line-height: 1.2;
-    }
-
-    /* Info Section */
-    .event-content {
-        flex-grow: 1;
-    }
-
-    .ministry-label {
+    .mini-avatar {
+        width: 32px;
+        height: 32px;
+        background-color: #444;
         color: #c5a059;
-        font-weight: 700;
-        font-size: 0.8rem;
-        text-transform: uppercase;
-        letter-spacing: 1.5px;
-        margin-bottom: 4px;
-    }
-
-    .event-title {
-        font-size: 1.25rem;
-        font-weight: 800;
-        margin: 0;
-        color: #ffffff;
-    }
-
-    .event-meta {
-        font-size: 0.9rem;
-        color: rgba(255, 255, 255, 0.5);
-        margin-top: 6px;
         display: flex;
         align-items: center;
-        gap: 12px;
+        justify-content: center;
+        border-radius: 8px;
+        font-weight: bold;
+        font-size: 0.9rem;
+        border: 1px solid #555;
     }
 
-    /* Status Pill */
-    .status-pill {
-        font-size: 0.65rem;
-        padding: 5px 12px;
-        border-radius: 50px;
-        font-weight: 900;
-        text-transform: uppercase;
+    #rosterTable thead th {
+        font-size: 0.7rem;
         letter-spacing: 1px;
     }
 
-    .pill-confirmed { background: #4caf50; color: white; }
-    .pill-pending { background: #ffeb3b; color: #1e241e; }
-
+    #rosterTable tbody tr:hover {
+        background-color: rgba(197, 160, 89, 0.03) !important;
+    }
 </style>
 
-<div class="schedule-header">
-    <h1 class="fw-bold" style="letter-spacing: 8px;">MY SCHEDULE</h1>
-    <p style="color: rgba(255,255,255,0.5);">Your upcoming service times at Aliento de Vida</p>
-</div>
-
-<div class="schedule-container">
-    @foreach (var item in Model.OrderBy(a => a.ChurchEvent?.EventDate))
-    {
-        <div class="schedule-card">
-            <div class="date-badge">
-                <span class="month">@item.ChurchEvent?.EventDate.ToString("MMM")</span>
-                <span class="day">@item.ChurchEvent?.EventDate.ToString("dd")</span>
-            </div>
-
-            <div class="event-content">
-                <div class="ministry-label">@item.ChurchEvent?.MinistryName</div>
-                <h3 class="event-title">@item.RoleDescription</h3>
-                
-                <div class="event-meta">
-                    <span><i class="bi bi-clock-fill"></i> @item.ChurchEvent?.EventDate.ToString("h:mm tt")</span>
-                    <span><i class="bi bi-geo-alt-fill"></i> Main Sanctuary</span>
-                </div>
-            </div>
-
-            <div class="text-end">
-                @if (item.Status == "Confirmed")
-                {
-                    <span class="status-pill pill-confirmed">Confirmed</span>
-                }
-                else
-                {
-                    <span class="status-pill pill-pending">Pending</span>
-                }
-            </div>
-        </div>
-    }
-
-    @if (!Model.Any())
-    {
-        <div class="text-center mt-5 p-5" style="border: 2px dashed rgba(255,255,255,0.1); border-radius: 30px;">
-            <i class="bi bi-calendar-x fs-1 text-muted"></i>
-            <p class="mt-3 text-muted">No upcoming shifts found. Sign up for one!</p>
-            <a href="/ChurchEvents" class="btn btn-bubbly mt-2">View Events</a>
-        </div>
-    }
-</div>
+@section Scripts {
+    <script>
+        document.getElementById('rosterSearch').addEventListener('input', function() {
+            let filter = this.value.toLowerCase();
+            let rows = document.querySelectorAll('#rosterTable tbody tr');
+            rows.forEach(row => {
+                row.style.display = row.innerText.toLowerCase().includes(filter) ? "" : "none";
+            });
+        });
+    </script>
+}

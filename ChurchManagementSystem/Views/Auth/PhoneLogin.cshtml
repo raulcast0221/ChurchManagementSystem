@@ -1,61 +1,258 @@
 @{
-    ViewData["Title"] = "Phone Login";
+    ViewData["Title"] = "Sign In";
 }
 
-<div class="container" style="max-width:420px;margin:80px auto;">
-    <div style="background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));padding:26px;border-radius:12px;">
-        <h3 style="margin-bottom:8px;">Sign in with your phone</h3>
-        <p style="opacity:.8;margin-bottom:18px;">Enter the phone number you used to register. We'll send a code by SMS.</p>
+<style>
+    .text-gold {
+        color: #c5a059 !important;
+    }
 
-        <form id="phoneForm" asp-action="SendCode" method="post">
-            @Html.AntiForgeryToken()
-            <div id="phoneError"></div>
-            <div class="mb-3">
-                <label class="control-label">Phone Number</label>
-                <input name="phoneNumber" class="form-control" placeholder="+17855551234" />
+    .auth-card {
+        background: #1a1d1a;
+        border: 1px solid rgba(197,160,89,0.2);
+        border-radius: 25px;
+        overflow: hidden;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+
+    .auth-input {
+        background-color: #0f110f !important;
+        border: 1px solid #333 !important;
+        color: white !important;
+        padding: 14px 18px;
+        border-radius: 12px !important;
+        font-size: 1rem;
+        transition: all 0.3s;
+    }
+
+        .auth-input:focus {
+            border-color: #c5a059 !important;
+            box-shadow: 0 0 0 4px rgba(197,160,89,0.15) !important;
+            background-color: #151815 !important;
+            color: white !important;
+        }
+
+        .auth-input::placeholder {
+            color: rgba(255,255,255,0.25) !important;
+        }
+
+    .btn-auth {
+        background: #c5a059;
+        color: #1a1d1a !important;
+        border: none;
+        border-radius: 50px;
+        font-weight: 800;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        padding: 14px;
+        font-size: 0.9rem;
+        transition: all 0.3s ease;
+    }
+
+        .btn-auth:hover {
+            background: #d4b47a;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(197,160,89,0.3);
+        }
+
+        .btn-auth:disabled {
+            opacity: 0.6;
+            transform: none;
+        }
+
+    .code-input {
+        background-color: #0f110f !important;
+        border: 2px solid #c5a059 !important;
+        color: white !important;
+        border-radius: 15px !important;
+        letter-spacing: 16px;
+        font-size: 2rem;
+        font-weight: 900;
+        text-align: center;
+        padding: 16px;
+        transition: all 0.3s;
+    }
+
+        .code-input:focus {
+            box-shadow: 0 0 0 4px rgba(197,160,89,0.2) !important;
+            background-color: #151815 !important;
+            color: white !important;
+        }
+
+    .divider-line {
+        border-color: rgba(255,255,255,0.06);
+    }
+</style>
+
+<div class="row justify-content-center align-items-center" style="min-height: 75vh;">
+    <div class="col-md-5 col-lg-4">
+
+        <div class="auth-card">
+            <div class="p-4 text-center" style="background: linear-gradient(180deg, #242824 0%, #1a1d1a 100%); border-bottom: 1px solid rgba(197,160,89,0.1);">
+                <img src="~/images/AlientodeVidaLogo.jpg" class="mb-3"
+                     style="width: 70px; border-radius: 16px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); border: 2px solid rgba(197,160,89,0.3);" />
+                <h2 class="fw-bold text-white mb-1">Bienvenido</h2>
+                <p class="text-white-50 small mb-0">Portal de Voluntarios — Aliento de Vida</p>
             </div>
-            <button type="submit" class="btn btn-primary">Send Code</button>
-        </form>
-        <script>
-            (function(){
-                var form = document.getElementById('phoneForm');
-                if (!form) return;
-                form.addEventListener('submit', function(e){
-                    e.preventDefault();
-                    var formData = new FormData(form);
-                    var token = form.querySelector('input[name="__RequestVerificationToken"]').value;
-                    fetch(form.action, {
-                        method: 'POST',
-                        headers: { 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token },
-                        body: formData,
-                        credentials: 'same-origin'
-                    }).then(function(res){ return res.json(); }).then(function(data){
-                        if (data && data.success) {
-                            // Render inline verify form
-                            var container = form.parentElement;
-                            container.innerHTML = '<h3 style="margin-bottom:8px;">Enter verification code</h3>' +
-                                '<p style="opacity:.8;margin-bottom:18px;">We sent a code to <strong>' + data.phone + '</strong></p>' +
-                                '<div id="verifyError"></div>' +
-                                '<form id="verifyInline">' +
-                                '<input type="hidden" name="phoneNumber" value="' + data.phone + '" />' +
-                                '<div class="mb-3"><label class="control-label">Code</label><input name="code" class="form-control" placeholder="123456" /></div>' +
-                                '<button type="submit" class="btn btn-primary">Verify & Sign in</button>' +
-                                '</form>';
 
-                            // attach handler
-                            var vform = document.getElementById('verifyInline');
-                            vform.addEventListener('submit', function(ev){
-                                ev.preventDefault();
-                                var vdata = new FormData(vform);
-                                fetch('@Url.Action("Verify","Auth")', { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: vdata, credentials: 'same-origin' })
-                                    .then(function(res){ if(res.ok) return res.json(); return res.json().then(function(j){ throw j; }); })
-                                    .then(function(d){ if(d && d.success && d.redirect) window.location = d.redirect; })
-                                    .catch(function(err){ document.getElementById('verifyError').innerHTML = '<div class="alert alert-danger">' + (err && err.error ? err.error : 'Verification failed') + '</div>'; });
-                            });
-                        }
-                    }).catch(function(err){ document.getElementById('phoneError').innerHTML = '<div class="alert alert-danger">Could not send code.</div>'; });
-                });
-            })();
-        </script>
+            <div class="p-4 p-lg-5">
+
+                @* STEP 1 — Phone Number *@
+                <div id="step-phone">
+                    <div class="text-center mb-4">
+                        <div class="d-inline-flex align-items-center justify-content-center mb-3"
+                             style="width: 50px; height: 50px; background: rgba(197,160,89,0.1); border: 1px solid rgba(197,160,89,0.3); border-radius: 14px; font-size: 1.4rem; color: #c5a059;">
+                            <i class="bi bi-phone-fill"></i>
+                        </div>
+                        <h5 class="text-white fw-bold mb-1">Ingresa tu Número</h5>
+                        <p class="text-white-50 small mb-0">Te enviaremos un código de verificación</p>
+                    </div>
+
+                    <form id="phoneForm" asp-action="SendCode" method="post">
+                        @Html.AntiForgeryToken()
+                        <div id="phoneError" class="mb-3"></div>
+
+                        <div class="mb-4">
+                            <label class="form-label text-gold small fw-bold text-uppercase mb-2" style="letter-spacing: 1px;">Número de Teléfono</label>
+                            <div class="input-group">
+                                <span class="input-group-text fw-bold"
+                                      style="background: #c5a059; color: #1a1d1a; border: none; border-radius: 12px 0 0 12px; font-size: 1rem;">+1</span>
+                                <input id="rawPhone" type="tel" class="form-control auth-input"
+                                       placeholder="7855555555" required
+                                       style="border-radius: 0 12px 12px 0 !important;" />
+                                <input type="hidden" name="phoneNumber" id="fullPhoneLogin" />
+                            </div>
+                        </div>
+
+                        <button type="submit" id="phoneBtn" class="btn btn-auth w-100">
+                            <i class="bi bi-send-fill me-2"></i> Enviar Código
+                        </button>
+                    </form>
+                </div>
+
+                @* STEP 2 — Verify Code *@
+                <div id="step-verify" class="d-none">
+                    <div class="text-center mb-4">
+                        <div class="d-inline-flex align-items-center justify-content-center mb-3"
+                             style="width: 50px; height: 50px; background: rgba(197,160,89,0.1); border: 1px solid rgba(197,160,89,0.3); border-radius: 14px; font-size: 1.4rem; color: #c5a059;">
+                            <i class="bi bi-shield-lock-fill"></i>
+                        </div>
+                        <h5 class="text-white fw-bold mb-1">Ingresa tu Código</h5>
+                        <p class="text-white-50 small mb-0">Enviado a <strong id="displayPhone" class="text-white"></strong></p>
+                    </div>
+
+                    <form id="verifyForm">
+                        <input type="hidden" name="phoneNumber" id="hiddenPhone" />
+                        <div id="verifyError" class="mb-3"></div>
+
+                        <div class="mb-4">
+                            <input name="code" type="text" class="form-control code-input"
+                                   placeholder="000000" maxlength="6" inputmode="numeric" autofocus />
+                        </div>
+
+                        <button type="submit" id="verifyBtn" class="btn btn-auth w-100">
+                            <i class="bi bi-check-circle-fill me-2"></i> Verificar e Ingresar
+                        </button>
+                    </form>
+
+                    <div class="text-center mt-4">
+                        <button onclick="location.reload()" class="btn btn-link text-white-50 text-decoration-none small">
+                            <i class="bi bi-arrow-left me-1"></i> Usar otro número
+                        </button>
+                    </div>
+                </div>
+
+                <hr class="divider-line my-4">
+                <div class="text-center">
+                    <a asp-controller="Volunteers" asp-action="Register"
+                       class="text-decoration-none small fw-bold" style="color: #c5a059;">
+                        <i class="bi bi-person-plus me-1"></i> ¿Nuevo voluntario? Regístrate aquí
+                    </a>
+                </div>
+
+            </div>
+        </div>
+
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        (function(){
+            const phoneForm = document.getElementById('phoneForm');
+            const verifyForm = document.getElementById('verifyForm');
+
+            phoneForm.addEventListener('submit', function(e){
+                e.preventDefault();
+                const phoneBtn = document.getElementById('phoneBtn');
+                phoneBtn.disabled = true;
+                phoneBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Enviando...';
+
+                // Auto prefix +1
+                var digits = document.getElementById('rawPhone').value.replace(/\D/g, '');
+                document.getElementById('fullPhoneLogin').value = '+1' + digits;
+
+                const formData = new FormData(phoneForm);
+                const token = phoneForm.querySelector('input[name="__RequestVerificationToken"]').value;
+
+                fetch(phoneForm.action, {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'RequestVerificationToken': token
+                    },
+                    body: formData
+                })
+                .then(res => {
+                    if (!res.ok) throw new Error('Server error');
+                    return res.json();
+                })
+                .then(data => {
+                    document.getElementById('displayPhone').innerText = '+1' + digits;
+                    document.getElementById('hiddenPhone').value = '+1' + digits;
+                    document.getElementById('step-phone').classList.add('d-none');
+                    document.getElementById('step-verify').classList.remove('d-none');
+                })
+                .catch(err => {
+                    phoneBtn.disabled = false;
+                    phoneBtn.innerHTML = '<i class="bi bi-send-fill me-2"></i> Enviar Código';
+                    document.getElementById('phoneError').innerHTML = '<div class="alert border-0 small text-white" style="background: rgba(220,53,69,0.2); border-radius: 10px;">Error al conectar. Intenta de nuevo.</div>';
+                });
+            });
+
+            verifyForm.addEventListener('submit', function(e){
+                e.preventDefault();
+                const verifyBtn = document.getElementById('verifyBtn');
+                verifyBtn.disabled = true;
+                verifyBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Verificando...';
+
+                const vData = new FormData(verifyForm);
+                const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+                const headers = { 'X-Requested-With': 'XMLHttpRequest' };
+                if (tokenInput) headers['RequestVerificationToken'] = tokenInput.value;
+
+                fetch('@Url.Action("Verify", "Auth")', {
+                    method: 'POST',
+                    headers: headers,
+                    body: vData
+                })
+                .then(res => {
+                    if (!res.ok) throw new Error('Network response was not ok');
+                    return res.json();
+                })
+                .then(data => {
+                    if (data.success && data.redirect) {
+                        window.location.href = data.redirect;
+                    } else {
+                        throw new Error(data.error || 'Código inválido');
+                    }
+                })
+                .catch(err => {
+                    verifyBtn.disabled = false;
+                    verifyBtn.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i> Verificar e Ingresar';
+                    document.getElementById('verifyError').innerHTML = `<div class="alert border-0 small text-white" style="background: rgba(220,53,69,0.2); border-radius: 10px;">${err.message}</div>`;
+                });
+            });
+        })();
+    </script>
+}

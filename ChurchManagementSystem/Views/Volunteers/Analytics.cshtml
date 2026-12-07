@@ -1,0 +1,256 @@
+﻿@model IEnumerable<ChurchManagementSystem.Models.VolunteerEngagementViewModel>
+
+@{
+    ViewData["Title"] = "Engagement Analytics";
+    var healthy = Model.Count(v => v.HealthStatus == "Healthy");
+    var atRisk = Model.Count(v => v.HealthStatus == "At Risk");
+    var inactive = Model.Count(v => v.HealthStatus == "New/Inactive" || v.HealthStatus == "Stale");
+    var avgReliability = Model.Any() ? Model.Average(v => v.ReliabilityRate) : 0;
+    var top5 = Model.OrderByDescending(v => v.ConfirmedShifts).Take(5).ToList();
+}
+
+<style>
+    .text-gold {
+        color: #c5a059 !important;
+    }
+
+    .stat-card {
+        background: #1a1d1a;
+        border: 1px solid rgba(197,160,89,0.2);
+        border-radius: 20px;
+        padding: 24px;
+        text-align: center;
+        transition: all 0.3s ease;
+    }
+
+        .stat-card:hover {
+            border-color: #c5a059;
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+        }
+
+    .stat-number {
+        font-size: 2.5rem;
+        font-weight: 900;
+        color: #c5a059;
+    }
+
+    .volunteer-card {
+        background: #1a1d1a;
+        border: 1px solid rgba(255,255,255,0.06);
+        border-radius: 20px;
+        transition: all 0.2s ease;
+    }
+
+        .volunteer-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255,255,255,0.04);
+            border-color: rgba(197,160,89,0.3);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+        }
+
+    .chart-container {
+        background: #1a1d1a;
+        border: 1px solid rgba(197,160,89,0.2);
+        border-radius: 20px;
+        padding: 24px;
+    }
+
+    .bar-label {
+        font-size: 0.75rem;
+        color: #ffffff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 120px;
+    }
+
+    .bar-fill {
+        height: 28px;
+        border-radius: 8px;
+        background: linear-gradient(90deg, #c5a059, #d4b47a);
+        transition: width 0.6s ease;
+        display: flex;
+        align-items: center;
+        padding-left: 10px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #1a1d1a;
+        min-width: 30px;
+    }
+</style>
+
+<div class="container mt-4 pb-5">
+
+    @* Header *@
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="text-white fw-bold mb-0"><i class="bi bi-heart-pulse-fill text-gold me-2"></i>Volunteer Analytics</h2>
+            <p class="text-white-50 small mb-0">Real-time engagement overview for Aliento de Vida</p>
+        </div>
+        <a asp-controller="Volunteers" asp-action="Index" class="btn btn-sm btn-outline-light rounded-pill px-3">
+            <i class="bi bi-people me-1"></i> Directory
+        </a>
+    </div>
+
+    @* Summary Stats *@
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-number">@Model.Count()</div>
+                <div class="text-white-50 small text-uppercase fw-bold">Total Volunteers</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-number" style="color: #28a745;">@healthy</div>
+                <div class="text-white-50 small text-uppercase fw-bold">Healthy</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-number" style="color: #ffc107;">@atRisk</div>
+                <div class="text-white-50 small text-uppercase fw-bold">At Risk</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-number">@avgReliability.ToString("F0")%</div>
+                <div class="text-white-50 small text-uppercase fw-bold">Avg Reliability</div>
+            </div>
+        </div>
+    </div>
+
+    @* Charts Row *@
+    <div class="row g-4 mb-4">
+
+        @* Top Volunteers Bar Chart *@
+        <div class="col-md-7">
+            <div class="chart-container h-100">
+                <h6 class="text-gold fw-bold text-uppercase mb-4" style="letter-spacing: 1px;">
+                    <i class="bi bi-bar-chart-fill me-2"></i>Top 5 Most Active Volunteers
+                </h6>
+                @{
+                    var maxShifts = top5.Any() ? top5.Max(v => v.ConfirmedShifts) : 1;
+                }
+                @foreach (var v in top5)
+                {
+                    var pct = maxShifts > 0 ? (double)v.ConfirmedShifts / maxShifts * 100 : 0;
+                    <div class="d-flex align-items-center mb-3 gap-3">
+                        <div class="bar-label">@v.FullName.Split(' ')[0]</div>
+                        <div class="flex-grow-1">
+                            <div class="bar-fill" style="width: @pct%">
+                                @v.ConfirmedShifts
+                            </div>
+                        </div>
+                    </div>
+                }
+                @if (!top5.Any())
+                {
+                    <p class="text-white-50 text-center py-3">No confirmed shifts yet.</p>
+                }
+            </div>
+        </div>
+
+        @* Health Breakdown Pie Chart *@
+        <div class="col-md-5">
+            <div class="chart-container h-100 text-center">
+                <h6 class="text-gold fw-bold text-uppercase mb-4" style="letter-spacing: 1px;">
+                    <i class="bi bi-pie-chart-fill me-2"></i>Health Breakdown
+                </h6>
+                <canvas id="healthPieChart" style="max-height: 200px;"></canvas>
+                <div class="d-flex justify-content-center gap-3 mt-3 flex-wrap">
+                    <div class="small"><span style="color:#28a745;">●</span> Healthy (@healthy)</div>
+                    <div class="small"><span style="color:#ffc107;">●</span> At Risk (@atRisk)</div>
+                    <div class="small"><span style="color:#dc3545;">●</span> Inactive (@inactive)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* Volunteer Cards *@
+    <h6 class="text-gold fw-bold text-uppercase mb-3" style="letter-spacing: 1px;">
+        <i class="bi bi-people-fill me-2"></i>All Volunteers
+    </h6>
+    <div class="row g-3">
+        @foreach (var item in Model)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="volunteer-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h5 class="text-white mb-0 fw-bold">@item.FullName</h5>
+                            <small class="text-white-50">Last Active: @(item.LastServed?.ToString("MMM dd, yyyy") ?? "No history")</small>
+                        </div>
+                        @if (item.HealthStatus == "Healthy")
+                        {
+                            <span class="badge rounded-pill bg-success px-3">Healthy</span>
+                        }
+                        else if (item.HealthStatus == "At Risk")
+                        {
+                            <span class="badge rounded-pill bg-warning text-dark px-3">At Risk</span>
+                        }
+                        else
+                        {
+                            <span class="badge rounded-pill bg-danger px-3">@item.HealthStatus</span>
+                        }
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="small text-gold fw-bold">Reliability</span>
+                            <span class="small text-white">@item.ReliabilityRate.ToString("F0")%</span>
+                        </div>
+                        <div class="progress" style="height: 10px; background: rgba(0,0,0,0.3); border-radius: 10px;">
+                            <div class="progress-bar @(item.ReliabilityRate >= 80 ? "bg-success" : item.ReliabilityRate >= 50 ? "bg-warning" : "bg-danger")"
+                                 role="progressbar"
+                                 style="width: @item.ReliabilityRate%; border-radius: 10px;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row text-center py-2" style="background: rgba(255,255,255,0.03); border-radius: 12px;">
+                        <div class="col-6 border-end border-secondary">
+                            <div class="h5 mb-0 text-white">@item.TotalShifts</div>
+                            <small class="text-white-50" style="font-size: 0.65rem; text-transform: uppercase;">Total</small>
+                        </div>
+                        <div class="col-6">
+                            <div class="h5 mb-0 text-white">@item.ConfirmedShifts</div>
+                            <small class="text-white-50" style="font-size: 0.65rem; text-transform: uppercase;">Confirmed</small>
+                        </div>
+                    </div>
+
+                    <a asp-action="Details" asp-route-id="@item.VolunteerId"
+                           class="btn btn-sm w-100 rounded-pill mt-3"
+                           style="border: 1px solid rgba(197,160,89,0.3); color: #c5a059;">
+                        View Profile
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const ctx = document.getElementById('healthPieChart').getContext('2d');
+        new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+        labels: ['Healthy', 'At Risk', 'Inactive'],
+        datasets: [{
+        data: [@healthy, @atRisk, @inactive],
+        backgroundColor: ['#28a745', '#ffc107', '#dc3545'],
+        borderWidth: 0
+        }]
+        },
+        options: {
+        plugins: {
+        legend: { display: false }
+        },
+        cutout: '65%'
+        }
+        });
+    </script>
+}

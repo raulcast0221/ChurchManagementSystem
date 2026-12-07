@@ -9,6 +9,8 @@ using ChurchManagementSystem.Data;
 using ChurchManagementSystem.Models;
 using ChurchManagementSystem.Services;
 using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using Microsoft.Extensions.Configuration;
 
 namespace ChurchManagementSystem.Controllers
 {
@@ -16,61 +18,153 @@ namespace ChurchManagementSystem.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly SmsService _smsService;
+        private readonly IConfiguration _config;
 
-        public AssignmentsController(ApplicationDbContext context, SmsService smsService)
+        public AssignmentsController(ApplicationDbContext context, SmsService smsService, IConfiguration config)
         {
             _context = context;
             _smsService = smsService;
+            _config = config;
         }
 
-        // --- STEP 2: PHONE-BASED SIGN UP (SET TO PENDING) ---
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        [AllowAnonymous]
-        public async Task<IActionResult> ClaimShift(int eventId, string phoneNumber)
+        [Authorize(Roles = "Admin,DepartmentHead")]
+        public IActionResult Create()
         {
-            if (string.IsNullOrEmpty(phoneNumber))
+            return View();
+        }
+
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(int ChurchEventId, int? VolunteerId)
+        {
+            int vId = 0;
+
+            if (VolunteerId.HasValue && VolunteerId.Value != 0)
             {
-                return RedirectToAction("Details", "ChurchEvents", new { id = eventId, error = "PhoneRequired" });
+                vId = VolunteerId.Value;
+            }
+            else
+            {
+                var claimVal = User.FindFirst("VolunteerId")?.Value;
+                if (!string.IsNullOrEmpty(claimVal) && int.TryParse(claimVal, out var parsed)) vId = parsed;
+
+                if (vId == 0)
+                {
+                    var phone = User.Identity?.Name;
+                    if (!string.IsNullOrEmpty(phone))
+                    {
+                        var volunteerByPhone = await _context.Volunteer.FirstOrDefaultAsync(v => v.PhoneNumber == phone);
+                        if (volunteerByPhone != null) vId = volunteerByPhone.Id;
+                    }
+                }
             }
 
-            // Clean input to match DB format
-            string cleanPhone = new string(phoneNumber.Where(char.IsDigit).ToArray());
-            if (cleanPhone.Length == 10) cleanPhone = "+1" + cleanPhone;
+            if (vId == 0)
+                return RedirectToAction("AvailableShifts", "ChurchEvents");
 
-            var volunteer = await _context.Volunteer
-                .FirstOrDefaultAsync(v => v.PhoneNumber.Contains(cleanPhone) || cleanPhone.Contains(v.PhoneNumber));
+            // ✅ DUPLICATE CHECK
+            var alreadySignedUp = await _context.Assignment
+                .AnyAsync(a => a.VolunteerId == vId && a.ChurchEventId == ChurchEventId
+                            && a.Status != "Declined");
 
-            if (volunteer == null)
+            if (alreadySignedUp)
             {
-                return RedirectToAction("Details", "ChurchEvents", new { id = eventId, error = "NotFound" });
+                TempData["ShiftError"] = "⚠️ You have already signed up for this shift!";
+                return RedirectToAction("AvailableShifts", "ChurchEvents");
             }
+
+            // ✅ CAPACITY CHECK
+            var churchEventForCheck = await _context.ChurchEvent
+                .Include(e => e.Assignments)
+                .FirstOrDefaultAsync(e => e.Id == ChurchEventId);
+
+            if (churchEventForCheck?.MaxVolunteers.HasValue == true)
+            {
+                var confirmedCount = churchEventForCheck.Assignments
+                    .Count(a => a.Status != "Declined");
+
+                if (confirmedCount >= churchEventForCheck.MaxVolunteers.Value)
+                {
+                    TempData["ShiftError"] = "⚠️ Sorry, this shift is already full!";
+                    return RedirectToAction("AvailableShifts", "ChurchEvents");
+                }
+            }
+
+            var volunteerNote = Request.Form["VolunteerNote"].ToString();
 
             var assignment = new Assignment
             {
-                ChurchEventId = eventId,
-                VolunteerId = volunteer.Id,
-                RoleDescription = "Self-Assigned (Phone)",
-                Status = "Pending"
+                ChurchEventId = ChurchEventId,
+                VolunteerId = vId,
+                Status = "Pending",
+                RoleDescription = "General Volunteer",
+                ShortCode = Guid.NewGuid().ToString().Substring(0, 8).ToUpper(),
+                VolunteerNote = string.IsNullOrWhiteSpace(volunteerNote) ? null : volunteerNote
             };
 
-            _context.Add(assignment);
+            _context.Assignment.Add(assignment);
             await _context.SaveChangesAsync();
 
-            var churchEvent = await _context.ChurchEvent.FindAsync(eventId);
-            if (churchEvent != null)
+            try
             {
-                string timeStr = churchEvent.EventDate.ToString("h:mm tt");
-                string dateStr = churchEvent.EventDate.ToString("MMM dd");
-                string message = $"Aliento de Vida: Gracias {volunteer.FirstName}, tu solicitud para {churchEvent.MinistryName} el {dateStr} a las {timeStr} está PENDIENTE. Recibirás un texto en cuanto el líder confirme.";
+                var volunteer = await _context.Volunteer.FindAsync(vId);
+                var churchEvent = await _context.ChurchEvent.FindAsync(ChurchEventId);
 
-                await _smsService.SendSmsAsync(volunteer.PhoneNumber, message);
+                if (volunteer != null && !string.IsNullOrEmpty(volunteer.PhoneNumber) && churchEvent != null)
+                {
+                    // Admin creating assignment gets confirm/deny SMS
+                    // Volunteer signing up themselves gets pending notification
+                    if (User.IsInRole("Admin") || User.IsInRole("DepartmentHead"))
+                    {
+                        string message = $"Aliento de Vida: Hola {volunteer.FirstName}! Has sido asignado a {churchEvent.MinistryName} el {churchEvent.EventDate.ToString("MMM dd, h:mm tt")}.\n\nReply 1 to CONFIRM or 2 to DECLINE.";
+                        await _smsService.SendSmsAsync(volunteer.PhoneNumber, message);
+                    }
+                    else
+                    {
+                        string message = $"Aliento de Vida: {volunteer.FirstName}, tu solicitud para {churchEvent.MinistryName} está PENDIENTE. Te avisaremos cuando sea aprobada.";
+                        await _smsService.SendSmsAsync(volunteer.PhoneNumber, message);
+                    }
+                }
+
+                var adminPhones = _config["Twilio:AdminPhoneNumbers"];
+                if (!string.IsNullOrEmpty(adminPhones) && churchEvent != null && volunteer != null)
+                {
+                    var phones = adminPhones.Split(',', StringSplitOptions.RemoveEmptyEntries);
+                    var adminMsg = $"Nueva solicitud: {volunteer.FirstName} para {churchEvent.MinistryName}.";
+                    foreach (var phone in phones)
+                        await _smsService.SendSmsAsync(phone.Trim(), adminMsg);
+                }
             }
+            catch { }
 
-            return RedirectToAction("Index", "Home", new { signupSuccess = true });
+            TempData["ShiftSuccess"] = "✅ Assignment created successfully!";
+            return RedirectToAction(nameof(Index));
         }
 
-        // --- DEPARTMENT HEAD CONFIRMATION ---
+        public async Task<IActionResult> Index()
+        {
+            if (User.IsInRole("DepartmentHead"))
+            {
+                var email = User.Identity?.Name;
+                var department = email?.Split('@')[0] switch
+                {
+                    "ujieres" => "Ujieres",
+                    "cocina" => "Cocina",
+                    "maestras" => "Maestras",
+                    "multimedia" => "Multimedia",
+                    "misiones" => "Misiones",
+                    _ => ""
+                };
+                return View(await _context.Assignment
+                    .Include(a => a.ChurchEvent)
+                    .Include(a => a.Volunteer)
+                    .Where(a => a.ChurchEvent.Department == department)
+                    .ToListAsync());
+            }
+            return View(await _context.Assignment.Include(a => a.ChurchEvent).Include(a => a.Volunteer).ToListAsync());
+        }
+
         [HttpPost]
         [Authorize(Roles = "Admin,DepartmentHead")]
         [ValidateAntiForgeryToken]
@@ -80,117 +174,46 @@ namespace ChurchManagementSystem.Controllers
                 .Include(a => a.Volunteer)
                 .Include(a => a.ChurchEvent)
                 .FirstOrDefaultAsync(m => m.Id == id);
-
-            if (assignment == null) return NotFound();
-
-            assignment.Status = "Confirmed";
-            _context.Update(assignment);
-            await _context.SaveChangesAsync();
-
-            if (assignment.Volunteer != null && !string.IsNullOrEmpty(assignment.Volunteer.PhoneNumber))
+            if (assignment != null)
             {
+                assignment.Status = "Confirmed";
+                _context.Assignment.Update(assignment);
+                await _context.SaveChangesAsync();
                 string timeStr = assignment.ChurchEvent.EventDate.ToString("h:mm tt");
-                string message = $"Confirmado: {assignment.Volunteer.FirstName}, tu turno para {assignment.ChurchEvent.MinistryName} a las {timeStr} ha sido aprobado.";
-
-                await _smsService.SendSmsAsync(assignment.Volunteer.PhoneNumber, message);
+                try
+                {
+                    await _smsService.SendSmsAsync(assignment.Volunteer.PhoneNumber, $"Confirmado: Turno aprobado para {assignment.ChurchEvent.MinistryName} a las {timeStr}.");
+                }
+                catch { }
             }
-
             return RedirectToAction(nameof(Index));
         }
 
-        // --- STANDARD METHODS ---
-
-        public async Task<IActionResult> Index()
-        {
-            var applicationDbContext = _context.Assignment.Include(a => a.ChurchEvent).Include(a => a.Volunteer);
-            return View(await applicationDbContext.ToListAsync());
-        }
-
-        public async Task<IActionResult> Details(int? id)
-        {
-            if (id == null) return NotFound();
-
-            var assignment = await _context.Assignment
-                .Include(a => a.ChurchEvent)
-                .Include(a => a.Volunteer)
-                .FirstOrDefaultAsync(m => m.Id == id);
-
-            if (assignment == null) return NotFound();
-
-            return View(assignment);
-        }
-
-        public IActionResult Create()
-        {
-            // Provide richer display text for selects (full name + phone for volunteers, ministry + date for events)
-            ViewData["ChurchEventId"] = _context.ChurchEvent
-                .Select(e => new SelectListItem
-                {
-                    Value = e.Id.ToString(),
-                    Text = e.MinistryName + " - " + e.EventDate.ToString("MMM dd h:mm tt")
-                }).ToList();
-
-            ViewData["VolunteerId"] = _context.Volunteer
-                .Select(v => new SelectListItem
-                {
-                    Value = v.Id.ToString(),
-                    Text = (v.FirstName + " " + (v.LastName ?? "")).Trim() + (string.IsNullOrEmpty(v.PhoneNumber) ? "" : " (" + v.PhoneNumber + ")")
-                }).ToList();
-            return View();
-        }
-
+        // ✅ DENY ASSIGNMENT — was missing!
         [HttpPost]
+        [Authorize(Roles = "Admin,DepartmentHead")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Id,ChurchEventId,VolunteerId,RoleDescription, Status")] Assignment assignment)
+        public async Task<IActionResult> DenyAssignment(int id)
         {
-            if (ModelState.IsValid)
+            var assignment = await _context.Assignment
+                .Include(a => a.Volunteer)
+                .Include(a => a.ChurchEvent)
+                .FirstOrDefaultAsync(m => m.Id == id);
+            if (assignment != null)
             {
-                // When an admin assigns a shift, set the assignment to Pending and ask the volunteer to confirm via SMS.
-                assignment.Status = "Pending";
-                _context.Add(assignment);
+                assignment.Status = "Declined";
+                _context.Assignment.Update(assignment);
                 await _context.SaveChangesAsync();
-
-                var volunteer = await _context.Volunteer.FindAsync(assignment.VolunteerId);
-                var churchEvent = await _context.ChurchEvent.FindAsync(assignment.ChurchEventId);
-
-                if (volunteer != null && !string.IsNullOrEmpty(volunteer.PhoneNumber) && churchEvent != null)
+                try
                 {
-                    string timeStr = churchEvent.EventDate.ToString("h:mm tt");
-                    string dateStr = churchEvent.EventDate.ToString("MMM dd");
-                    // Generate a short 4-digit code for this assignment and save it
-                    // Generate a collision-resistant shortcode. Try up to 5 times if collision occurs.
-                    var rnd = new Random();
-                    string code = null;
-                    for (int attempt = 0; attempt < 5; attempt++)
-                    {
-                        code = rnd.Next(1000, 9999).ToString();
-                        var exists = await _context.Assignment.AnyAsync(a => a.ShortCode == code && a.Status == "Pending");
-                        if (!exists) break;
-                        code = null;
-                    }
-                    assignment.ShortCode = code ?? Guid.NewGuid().ToString().Substring(0, 6).ToUpper();
-                    _context.Update(assignment);
-                    await _context.SaveChangesAsync();
-
-                    // Ask volunteer to confirm or deny. They will reply WITH code: e.g. YES 1234 or NO 1234
-                    string message = $"Aliento de Vida: Hola {volunteer.FirstName}, te han propuesto para {churchEvent.MinistryName} el {dateStr} a las {timeStr}. Responde YES {assignment.ShortCode} para confirmar o NO {assignment.ShortCode} para rechazar.";
-                    await _smsService.SendSmsAsync(volunteer.PhoneNumber, message);
+                    await _smsService.SendSmsAsync(assignment.Volunteer.PhoneNumber, $"Aliento de Vida: {assignment.Volunteer.FirstName}, lamentablemente tu turno para {assignment.ChurchEvent.MinistryName} ha sido RECHAZADO.");
                 }
-
-                return RedirectToAction(nameof(Index));
+                catch { }
             }
-            ViewData["ChurchEventId"] = new SelectList(_context.ChurchEvent, "Id", "MinistryName", assignment.ChurchEventId);
-            ViewData["ChurchEventId"] = _context.ChurchEvent
-                .Select(e => new SelectListItem { Value = e.Id.ToString(), Text = e.MinistryName + " - " + e.EventDate.ToString("MMM dd h:mm tt") }).ToList();
-            ViewData["VolunteerId"] = _context.Volunteer
-                .Select(v => new SelectListItem
-                {
-                    Value = v.Id.ToString(),
-                    Text = (v.FirstName + " " + (v.LastName ?? "")).Trim() + (string.IsNullOrEmpty(v.PhoneNumber) ? "" : " (" + v.PhoneNumber + ")")
-                }).ToList();
-            return View(assignment);
+            return RedirectToAction(nameof(Index));
         }
 
+        [Authorize(Roles = "Admin,DepartmentHead")]
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null) return NotFound();
@@ -198,55 +221,59 @@ namespace ChurchManagementSystem.Controllers
             var assignment = await _context.Assignment.FindAsync(id);
             if (assignment == null) return NotFound();
 
-            ViewData["ChurchEventId"] = _context.ChurchEvent
-                .Select(e => new SelectListItem { Value = e.Id.ToString(), Text = e.MinistryName + " - " + e.EventDate.ToString("MMM dd h:mm tt") }).ToList();
-            ViewData["VolunteerId"] = _context.Volunteer
-                .Select(v => new SelectListItem
-                {
-                    Value = v.Id.ToString(),
-                    Text = (v.FirstName + " " + (v.LastName ?? "")).Trim() + (string.IsNullOrEmpty(v.PhoneNumber) ? "" : " (" + v.PhoneNumber + ")")
-                }).ToList();
+            ViewBag.ChurchEventId = new SelectList(_context.ChurchEvent, "Id", "MinistryName", assignment.ChurchEventId);
+            ViewBag.VolunteerId = new SelectList(_context.Volunteer, "Id", "FirstName", assignment.VolunteerId);
             return View(assignment);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,ChurchEventId,VolunteerId,RoleDescription,Status")] Assignment assignment)
+        [Authorize(Roles = "Admin,DepartmentHead")]
+        public async Task<IActionResult> Edit(int id, IFormCollection form)
         {
-            if (id != assignment.Id) return NotFound();
+            var existing = await _context.Assignment
+                .Include(a => a.Volunteer)
+                .Include(a => a.ChurchEvent)
+                .FirstOrDefaultAsync(m => m.Id == id);
+            if (existing == null) return NotFound();
 
-            if (ModelState.IsValid)
+            var previousStatus = existing.Status;
+
+            existing.ChurchEventId = int.Parse(form["ChurchEventId"]);
+            existing.VolunteerId = int.Parse(form["VolunteerId"]);
+            existing.RoleDescription = form["RoleDescription"];
+            existing.Status = form["Status"];
+
+            _context.Update(existing);
+            await _context.SaveChangesAsync();
+
+            try
             {
-                try
+                if (existing.Volunteer != null && !string.IsNullOrEmpty(existing.Volunteer.PhoneNumber) && previousStatus != existing.Status)
                 {
-                    _context.Update(assignment);
-                    await _context.SaveChangesAsync();
+                    string message = existing.Status switch
+                    {
+                        "Confirmed" => $"Aliento de Vida: {existing.Volunteer.FirstName}, tu turno para {existing.ChurchEvent.MinistryName} ha sido CONFIRMADO. ¡Gracias!",
+                        "Declined" => $"Aliento de Vida: {existing.Volunteer.FirstName}, lamentablemente tu turno para {existing.ChurchEvent.MinistryName} ha sido RECHAZADO.",
+                        _ => $"Aliento de Vida: {existing.Volunteer.FirstName}, tu turno para {existing.ChurchEvent.MinistryName} ha sido actualizado a {existing.Status}."
+                    };
+                    await _smsService.SendSmsAsync(existing.Volunteer.PhoneNumber, message);
                 }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!AssignmentExists(assignment.Id)) return NotFound();
-                    else throw;
-                }
-                return RedirectToAction(nameof(Index));
             }
-            ViewData["ChurchEventId"] = _context.ChurchEvent
-                .Select(e => new SelectListItem { Value = e.Id.ToString(), Text = e.MinistryName + " - " + e.EventDate.ToString("MMM dd h:mm tt") }).ToList();
-            ViewData["VolunteerId"] = _context.Volunteer
-                .Select(v => new SelectListItem
-                {
-                    Value = v.Id.ToString(),
-                    Text = (v.FirstName + " " + (v.LastName ?? "")).Trim() + (string.IsNullOrEmpty(v.PhoneNumber) ? "" : " (" + v.PhoneNumber + ")")
-                }).ToList();
-            return View(assignment);
+            catch { }
+
+            TempData["ShiftSuccess"] = "✅ Assignment updated successfully.";
+            return RedirectToAction(nameof(Index));
         }
 
+        [Authorize(Roles = "Admin,DepartmentHead")]
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null) return NotFound();
 
             var assignment = await _context.Assignment
-                .Include(a => a.ChurchEvent)
                 .Include(a => a.Volunteer)
+                .Include(a => a.ChurchEvent)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (assignment == null) return NotFound();
@@ -256,21 +283,97 @@ namespace ChurchManagementSystem.Controllers
 
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin,DepartmentHead")]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
             var assignment = await _context.Assignment.FindAsync(id);
             if (assignment != null)
             {
                 _context.Assignment.Remove(assignment);
+                await _context.SaveChangesAsync();
             }
 
-            await _context.SaveChangesAsync();
+            TempData["ShiftSuccess"] = "✅ Assignment successfully removed.";
             return RedirectToAction(nameof(Index));
         }
 
-        private bool AssignmentExists(int id)
+        // --- QR CODE CHECK-IN ---
+
+        [Authorize(Roles = "Admin,DepartmentHead")]
+        public async Task<IActionResult> QrCode(int id)
         {
-            return _context.Assignment.Any(e => e.Id == id);
+            var assignment = await _context.Assignment
+                .Include(a => a.Volunteer)
+                .Include(a => a.ChurchEvent)
+                .FirstOrDefaultAsync(a => a.Id == id);
+
+            if (assignment == null) return NotFound();
+
+            var checkInUrl = Url.Action("CheckIn", "Assignments", new { code = assignment.ShortCode }, Request.Scheme);
+
+            using var qrGenerator = new QRCoder.QRCodeGenerator();
+            using var qrData = qrGenerator.CreateQrCode(checkInUrl, QRCoder.QRCodeGenerator.ECCLevel.Q);
+            using var qrCode = new QRCoder.PngByteQRCode(qrData);
+            var qrBytes = qrCode.GetGraphic(10);
+
+            ViewBag.QrImageBase64 = Convert.ToBase64String(qrBytes);
+            ViewBag.CheckInUrl = checkInUrl;
+
+            return View(assignment);
         }
-    } // This closes the Class
-} // This closes the Namespace
+
+        [AllowAnonymous]
+        public async Task<IActionResult> CheckIn(string code)
+        {
+            var assignment = await _context.Assignment
+                .Include(a => a.Volunteer)
+                .Include(a => a.ChurchEvent)
+                .FirstOrDefaultAsync(a => a.ShortCode == code);
+
+            if (assignment == null) return NotFound();
+
+            if (assignment.CheckedIn)
+            {
+                ViewBag.AlreadyCheckedIn = true;
+                return View(assignment);
+            }
+
+            assignment.CheckedIn = true;
+            assignment.CheckedInAt = DateTime.Now;
+            _context.Update(assignment);
+            await _context.SaveChangesAsync();
+
+            try
+            {
+                var adminPhones = _config["Twilio:AdminPhoneNumbers"];
+                if (!string.IsNullOrEmpty(adminPhones))
+                {
+                    foreach (var phone in adminPhones.Split(',', StringSplitOptions.RemoveEmptyEntries))
+                        await _smsService.SendSmsAsync(phone.Trim(), $"✅ {assignment.Volunteer.FirstName} has checked in for {assignment.ChurchEvent.MinistryName}!");
+                }
+            }
+            catch { }
+
+            return View(assignment);
+        }
+
+        // --- CHECK-IN DASHBOARD ---
+
+        [Authorize(Roles = "Admin,DepartmentHead")]
+        public async Task<IActionResult> CheckInDashboard()
+        {
+            var today = DateTime.Today;
+            var tomorrow = today.AddDays(1);
+
+            var todayAssignments = await _context.Assignment
+                .Include(a => a.Volunteer)
+                .Include(a => a.ChurchEvent)
+                .Where(a => a.ChurchEvent.EventDate >= today && a.ChurchEvent.EventDate < tomorrow
+                         && a.Status == "Confirmed")
+                .OrderBy(a => a.ChurchEvent.EventDate)
+                .ToListAsync();
+
+            return View(todayAssignments);
+        }
+    }
+}

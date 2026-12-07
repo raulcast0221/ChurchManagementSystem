@@ -1,84 +1,149 @@
 ﻿@model ChurchManagementSystem.Models.ChurchEvent
 
 @{
-    ViewData["Title"] = "Editar Evento";
+    ViewData["Title"] = (ViewContext.RouteData.Values["action"]?.ToString() == "Create") ? "Schedule New Event" : "Edit Event";
 }
 
-<style>
-    body {
-        background-color: #2b332b;
-        background-image: linear-gradient(180deg, #2b332b 0%, #1e241e 100%);
-        color: #ffffff;
-        font-family: 'Inter', sans-serif;
-    }
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        
+        <div class="mb-3">
+            <a asp-action="Index" class="text-white-50 text-decoration-none small">
+                <i class="bi bi-arrow-left"></i> Back to Calendar
+            </a>
+        </div>
 
-    .form-container {
-        max-width: 500px;
-        margin: 60px auto;
-        background: rgba(255, 255, 255, 0.05);
-        border-radius: 35px;
-        padding: 40px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-    }
+        <div class="card shadow-lg border-0" style="background-color: #1a1d1a; border-radius: 20px; overflow: hidden;">
+            <div class="p-4 text-center" style="background-color: #242824; border-bottom: 1px solid #333;">
+                <div class="d-inline-flex align-items-center justify-content-center mb-3"
+                     style="width: 60px; height: 60px; background: #c5a059; border-radius: 15px; color: #1a1d1a; font-size: 1.8rem; box-shadow: 0 5px 15px rgba(0,0,0,0.3);">
+                    <i class="bi bi-calendar-event"></i>
+                </div>
+                <h2 class="text-white fw-bold mb-0">@ViewData["Title"]</h2>
+                <p class="text-white-50 small">Organize ministry schedules and locations</p>
+            </div>
 
-    .form-control {
-        background: rgba(0, 0, 0, 0.2);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 15px;
-        color: white !important;
-        padding: 12px 20px;
-        margin-bottom: 20px;
-    }
+            <div class="card-body p-4 p-lg-5">
+                <form asp-action="@ViewContext.RouteData.Values["action"]">
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+                    
+                    @if (ViewContext.RouteData.Values["action"]?.ToString() == "Edit")
+                    {
+                        <input type="hidden" asp-for="Id" />
+                    }
 
-        .form-control:focus {
-            background: rgba(0, 0, 0, 0.3);
-            border-color: #ffeb3b;
-            box-shadow: none;
-        }
+                    <div class="mb-4">
+                        <label asp-for="MinistryName" class="form-label text-gold small fw-bold">MINISTRY NAME</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-dark border-secondary text-gold">
+                                <i class="bi bi-tag-fill"></i>
+                            </span>
+                            <input asp-for="MinistryName" class="form-control custom-input" placeholder="e.g. Worship Team, Youth Group" />
+                        </div>
+                        <span asp-validation-for="MinistryName" class="text-danger x-small"></span>
+                    </div>
 
-    .control-label {
-        color: #ffeb3b;
-        font-weight: 700;
-        font-size: 0.8rem;
-        text-transform: uppercase;
-        margin-left: 10px;
-        margin-bottom: 5px;
-    }
+                    <div class="mb-4">
+                        <label asp-for="EventDate" class="form-label text-gold small fw-bold">DATE & TIME</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-dark border-secondary text-gold">
+                                <i class="bi bi-clock-fill"></i>
+                            </span>
+                            <input asp-for="EventDate" class="form-control custom-input" type="datetime-local" />
+                        </div>
+                        <span asp-validation-for="EventDate" class="text-danger x-small"></span>
+                    </div>
 
-    .btn-save-event {
-        background: #ffeb3b;
-        color: #1e241e;
-        border-radius: 50px;
-        padding: 15px;
-        width: 100%;
-        border: none;
-        font-weight: 800;
-        text-transform: uppercase;
-        margin-top: 20px;
-        transition: 0.3s;
-    }
+                    <div class="mb-4">
+                        <label asp-for="Location" class="form-label text-gold small fw-bold">LOCATION / ROOM</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-dark border-secondary text-gold">
+                                <i class="bi bi-geo-alt-fill"></i>
+                            </span>
+                            <input asp-for="Location" class="form-control custom-input" placeholder="e.g. Main Sanctuary, Room 102" />
+                        </div>
+                        <span asp-validation-for="Location" class="text-danger x-small"></span>
+                    </div>
 
-        .btn-save-event:hover {
-            background: #fff176;
-            transform: scale(1.02);
-        }
-</style>
+                    <div class="mb-4">
+                        <label asp-for="MaxVolunteers" class="form-label text-gold small fw-bold">MAX VOLUNTEERS <span class="text-white-50 fw-normal">(leave blank for unlimited)</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-dark border-secondary text-gold">
+                                <i class="bi bi-people-fill"></i>
+                            </span>
+                            <input asp-for="MaxVolunteers" class="form-control custom-input" type="number" min="1" placeholder="e.g. 10" />
+                        </div>
+                    </div>
 
-<div class="container">
-    <div class="form-container">
-        <h2 class="text-center fw-bold mb-4" style="letter-spacing: 2px;">Edit Event</h2>
-        <form asp-action="Edit">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <input type="hidden" asp-for="Id" />
+                    <div class="mb-5">
+                        <label asp-for="Notes" class="form-label text-gold small fw-bold">ADMIN NOTES <span class="text-white-50 fw-normal">(optional — visible to volunteers)</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-dark border-secondary text-gold">
+                                <i class="bi bi-pin-fill"></i>
+                            </span>
+                            <textarea asp-for="Notes" class="form-control custom-input" rows="2" placeholder="e.g. Bring your choir robe, Meet at side entrance"></textarea>
+                        </div>
+                    </div>
 
-            <label class="control-label">Ministry Name</label>
-            <input asp-for="MinistryName" class="form-control" placeholder="e.g. Equipo de Sonido" />
-
-            <label class="control-label">Event Date & Time</label>
-            <input asp-for="EventDate" class="form-control" type="datetime-local" />
-
-            <button type="submit" class="btn btn-save-event">Update Schedule</button>
-            <a asp-action="Index" class="text-center d-block mt-3 text-white-50 text-decoration-none small">Cancel</a>
-        </form>
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-solid-gold btn-lg py-3 fw-bold shadow">
+                            <i class="bi bi-calendar-check-fill me-2"></i>
+                            @(ViewContext.RouteData.Values["action"]?.ToString() == "Create" ? "Publish Event" : "Update Event Details")
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 </div>
+
+<style>
+    .btn-solid-gold {
+        background-color: #c5a059 !important;
+        color: #1a1d1a !important;
+        border: none !important;
+        transition: all 0.2s ease-in-out;
+        opacity: 1 !important;
+        cursor: pointer;
+    }
+
+        .btn-solid-gold:hover {
+            background-color: #d4b47a !important;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.4) !important;
+            color: #000000 !important;
+        }
+
+    .custom-input {
+        background-color: #0f110f !important;
+        border: 1px solid #333 !important;
+        color: white !important;
+        padding: 12px 15px;
+        transition: all 0.3s;
+    }
+
+        .custom-input:focus {
+            border-color: #c5a059 !important;
+            box-shadow: 0 0 0 4px rgba(197, 160, 89, 0.15) !important;
+            background-color: #151815 !important;
+        }
+
+    .input-group-text {
+        border: 1px solid #333 !important;
+    }
+
+    ::-webkit-calendar-picker-indicator {
+        filter: invert(1) sepia(1) saturate(5) hue-rotate(10deg);
+        cursor: pointer;
+    }
+
+    .x-small {
+        font-size: 0.75rem;
+    }
+</style>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

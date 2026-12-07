@@ -2,59 +2,95 @@
     ViewData["Title"] = "Verify Code";
 }
 
-<div class="container" style="max-width:420px;margin:80px auto;">
-    <div style="background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));padding:26px;border-radius:12px;">
-        <h3 style="margin-bottom:8px;">Enter verification code</h3>
-        <p style="opacity:.8;margin-bottom:18px;">We sent a code to <strong>@ViewData["PhoneNumber"]</strong></p>
+<div class="text-center mb-5">
+    <div class="mb-4">
+        <i class="bi bi-shield-lock-fill text-gold" style="font-size: 3.5rem; filter: drop-shadow(0 0 15px rgba(197, 160, 89, 0.3));"></i>
+    </div>
+    <h2 class="fw-bold">Verification</h2>
+    <p class="text-white-50">Sent to <span class="text-white">@ViewData["PhoneNumber"]</span></p>
+</div>
 
+<div class="ios-section p-4">
+    <div id="verifyError">
         @if (ViewData["Error"] != null)
         {
-            <div class="alert alert-danger">@ViewData["Error"]</div>
+            <div class="alert alert-danger" style="border-radius: 12px; background: rgba(220, 53, 69, 0.2); border: none; color: #ff8080;">
+                @ViewData["Error"]
+            </div>
         }
-
-        <form id="verifyForm" asp-action="Verify" method="post">
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="phoneNumber" value="@ViewData["PhoneNumber"]" />
-            <div id="verifyError">
-                @if (ViewData["Error"] != null)
-                {
-                    <div class="alert alert-danger">@ViewData["Error"]</div>
-                }
-            </div>
-            <div class="mb-3">
-                <label class="control-label">Code</label>
-                <input name="code" class="form-control" placeholder="123456" />
-            </div>
-            <button type="submit" class="btn btn-primary">Verify & Sign in</button>
-        </form>
-        <script>
-            (function(){
-                var form = document.getElementById('verifyForm');
-                if (!form) return;
-                form.addEventListener('submit', function(e){
-                    e.preventDefault();
-                    var formData = new FormData(form);
-                    var token = form.querySelector('input[name="__RequestVerificationToken"]').value;
-
-                    fetch(form.action, {
-                        method: 'POST',
-                        headers: {
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'RequestVerificationToken': token
-                        },
-                        body: formData,
-                        credentials: 'same-origin'
-                    }).then(function(res){
-                        if (res.ok) return res.json();
-                        return res.json().then(function(j){ throw j; });
-                    }).then(function(data){
-                        if (data && data.success && data.redirect){ window.location = data.redirect; }
-                    }).catch(function(err){
-                        var container = document.getElementById('verifyError');
-                        container.innerHTML = '<div class="alert alert-danger">' + (err && err.error ? err.error : 'Verification failed') + '</div>';
-                    });
-                });
-            })();
-        </script>
     </div>
+
+    <form id="verifyForm" asp-action="Verify" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="phoneNumber" value="@ViewData["PhoneNumber"]" />
+        
+        <div class="mb-4">
+            <label class="form-label small text-white-50 px-2">6-Digit Code</label>
+            <input name="code" class="form-control form-control-lg text-center"
+                   placeholder="000000" maxlength="6" inputmode="numeric"
+                   style="letter-spacing: 8px; font-size: 1.5rem; font-weight: bold;" autofocus />
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn btn-primary w-100 py-3">
+            <span id="btnText">Verify & Sign In</span>
+            <span id="btnSpinner" class="spinner-border spinner-border-sm d-none"></span>
+        </button>
+    </form>
 </div>
+
+<div class="text-center mt-4">
+    <a asp-action="PhoneLogin" class="text-white-50 text-decoration-none small">
+        <i class="bi bi-arrow-left"></i> Use a different number
+    </a>
+</div>
+
+@section Scripts {
+    <script>
+        (function(){
+            const form = document.getElementById('verifyForm');
+            const btnText = document.getElementById('btnText');
+            const btnSpinner = document.getElementById('btnSpinner');
+            const submitBtn = document.getElementById('submitBtn');
+
+            if (!form) return;
+
+            form.addEventListener('submit', function(e){
+                e.preventDefault();
+                
+                // UI Feedback
+                submitBtn.disabled = true;
+                btnText.innerText = "Checking...";
+                btnSpinner.classList.remove('d-none');
+
+                const formData = new FormData(form);
+                const token = form.querySelector('input[name="__RequestVerificationToken"]').value;
+
+                fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'RequestVerificationToken': token
+                    },
+                    body: formData,
+                    credentials: 'same-origin'
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success && data.redirect) {
+                        window.location.href = data.redirect; // Redirects to Home
+                    } else {
+                        throw new Error(data.error || 'Invalid code. Please try again.');
+                    }
+                })
+                .catch(err => {
+                    submitBtn.disabled = false;
+                    btnText.innerText = "Verify & Sign In";
+                    btnSpinner.classList.add('d-none');
+                    
+                    const container = document.getElementById('verifyError');
+                    container.innerHTML = `<div class="alert alert-danger" style="border-radius: 12px; background: rgba(220, 53, 69, 0.2); border: none; color: #ff8080;">${err.message}</div>`;
+                });
+            });
+        })();
+    </script>
+}

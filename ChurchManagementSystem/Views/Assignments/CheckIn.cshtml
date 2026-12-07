@@ -1,0 +1,50 @@
+﻿@model ChurchManagementSystem.Models.Assignment
+
+@{
+    ViewData["Title"] = "Check In";
+    bool alreadyCheckedIn = ViewBag.AlreadyCheckedIn ?? false;
+}
+
+<style>
+    .text-gold {
+        color: #c5a059 !important;
+    }
+</style>
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6 text-center">
+        <div class="card shadow-lg border-0 p-5" style="background-color: #1a1d1a; border-radius: 25px;">
+
+            @if (alreadyCheckedIn)
+            {
+                <div class="d-inline-flex align-items-center justify-content-center mb-4"
+                     style="width: 80px; height: 80px; background: #ffc107; border-radius: 25px; font-size: 2.5rem; color: #1a1d1a;">
+                    <i class="bi bi-exclamation-circle-fill"></i>
+                </div>
+                <h2 class="text-white fw-bold">Already Checked In!</h2>
+                <p class="text-white-50">
+                    <strong class="text-gold">@Model.Volunteer?.FirstName</strong> already checked in for
+                    <strong class="text-gold">@Model.ChurchEvent?.MinistryName</strong>
+                    at @Model.CheckedInAt?.ToString("h:mm tt").
+                </p>
+            }
+            else
+            {
+                <div class="d-inline-flex align-items-center justify-content-center mb-4"
+                     style="width: 80px; height: 80px; background: #28a745; border-radius: 25px; font-size: 2.5rem; color: white;">
+                    <i class="bi bi-check-lg"></i>
+                </div>
+                <h2 class="text-white fw-bold">You're Checked In!</h2>
+                <p class="text-white-50">
+                    Welcome <strong class="text-gold">@Model.Volunteer?.FirstName</strong>!
+                    You have successfully checked in for
+                    <strong class="text-gold">@Model.ChurchEvent?.MinistryName</strong>
+                    on @Model.ChurchEvent?.EventDate.ToString("dddd, MMM dd").
+                </p>
+                <p class="text-white-50 small">Check-in time: <strong class="text-white">@Model.CheckedInAt?.ToString("h:mm tt")</strong></p>
+            }
+
+            <p class="text-white-50 small mt-3">God bless you! 🙏 You can close this page.</p>
+        </div>
+    </div>
+</div>

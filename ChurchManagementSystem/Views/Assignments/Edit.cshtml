@@ -1,50 +1,86 @@
 ﻿@model ChurchManagementSystem.Models.Assignment
 
 @{
-    ViewData["Title"] = "Edit";
+    ViewData["Title"] = "Update Assignment";
 }
 
-<h1>Edit</h1>
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        
+        <div class="mb-3">
+            <a asp-action="Index" class="text-white-50 text-decoration-none small">
+                <i class="bi bi-arrow-left"></i> Back to Roster
+            </a>
+        </div>
 
-<h4>Assignment</h4>
-<hr />
-<div class="row">
-    <div class="col-md-4">
-        <form asp-action="Edit">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <input type="hidden" asp-for="Id" />
-            <div class="form-group">
-                <label asp-for="ChurchEventId" class="control-label"></label>
-                <select asp-for="ChurchEventId" class="form-control" asp-items="ViewBag.ChurchEventId"></select>
-                <span asp-validation-for="ChurchEventId" class="text-danger"></span>
+        <div class="card shadow-lg border-0" style="background-color: #1a1d1a; border-radius: 20px; overflow: hidden;">
+            <div class="p-4 text-center" style="background-color: #242824; border-bottom: 1px solid #333;">
+                <div class="d-inline-flex align-items-center justify-content-center mb-3"
+                     style="width: 60px; height: 60px; background: #c5a059; border-radius: 15px; color: #1a1d1a; font-size: 1.8rem;">
+                    <i class="bi bi-pencil-square"></i>
+                </div>
+                <h2 class="text-white fw-bold mb-0">Update Assignment</h2>
+                <p class="text-white-50 small">Adjust role or status for this position</p>
             </div>
-            <div class="form-group">
-                <label asp-for="VolunteerId" class="control-label"></label>
-                <select asp-for="VolunteerId" class="form-control" asp-items="ViewBag.VolunteerId"></select>
-                <span asp-validation-for="VolunteerId" class="text-danger"></span>
+
+            <div class="card-body p-4 p-lg-5">
+                <form asp-action="Edit">
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+                    <input type="hidden" asp-for="Id" />
+
+                    <div class="mb-4">
+                        <label asp-for="ChurchEventId" class="form-label text-gold small fw-bold">SELECT EVENT</label>
+                        <select asp-for="ChurchEventId" class="form-select custom-select-dark" asp-items="ViewBag.ChurchEventId"></select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="VolunteerId" class="form-label text-gold small fw-bold">SELECT VOLUNTEER</label>
+                        <select asp-for="VolunteerId" class="form-select custom-select-dark" asp-items="ViewBag.VolunteerId"></select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="RoleDescription" class="form-label text-gold small fw-bold">ROLE DESCRIPTION</label>
+                        <input asp-for="RoleDescription" class="form-control custom-input-dark" placeholder="e.g. Lead Usher" />
+                    </div>
+
+                    <div class="mb-5">
+                        <label asp-for="Status" class="form-label text-gold small fw-bold">ASSIGNMENT STATUS</label>
+                        <select asp-for="Status" class="form-select custom-select-dark">
+                            <option value="Pending">Pending</option>
+                            <option value="Confirmed">Confirmed</option>
+                            <option value="Declined">Declined</option>
+                        </select>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-lg py-3 fw-bold shadow" style="background-color: #c5a059; color: #1a1d1a; border-radius: 50px; border: none; letter-spacing: 1px;">
+                            <i class="bi bi-save-fill me-2"></i> Update Assignment
+                        </button>
+                    </div>
+                </form>
             </div>
-            <div class="form-group">
-                <label asp-for="RoleDescription" class="control-label"></label>
-                <input asp-for="RoleDescription" class="form-control" />
-                <span asp-validation-for="RoleDescription" class="text-danger"></span>
-            </div>
-           
-            <div class="form-group">
-                <label asp-for="Status" class="control-label"></label>
-                <input asp-for="Status" class="form-control" />
-                <span asp-validation-for="Status" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <input type="submit" value="Save" class="btn btn-primary" />
-            </div>
-        </form>
+        </div>
     </div>
 </div>
 
-<div>
-    <a asp-action="Index">Back to List</a>
-</div>
+<style>
+    /* SOLID CONTRAST FOR DROPDOWNS */
+    .custom-select-dark, .custom-input-dark {
+        background-color: #ffffff !important; /* White background for dropdowns for maximum readability */
+        color: #000000 !important; /* Black text */
+        border: 2px solid #c5a059 !important;
+        border-radius: 10px;
+        padding: 12px;
+    }
+
+        .custom-select-dark option {
+            color: #000000 !important;
+            background-color: #ffffff !important;
+        }
+</style>
 
 @section Scripts {
-    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
 }

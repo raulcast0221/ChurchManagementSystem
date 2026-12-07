@@ -1,43 +1,72 @@
 ﻿@model ChurchManagementSystem.Models.Assignment
 
 @{
-    ViewData["Title"] = "Details";
+    ViewData["Title"] = "Assignment Details";
 }
 
-<h1>Details</h1>
-
-<div>
-    <h4>Assignment</h4>
-    <hr />
-    <dl class="row">
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.ChurchEvent)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.ChurchEvent.MinistryName)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Volunteer)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Volunteer.FirstName)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.RoleDescription)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.RoleDescription)
-        </dd>
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
         
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Status)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Status)
-        </dd>
-    </dl>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <a asp-action="Index" class="text-white-50 text-decoration-none small">
+                <i class="bi bi-arrow-left"></i> Back to Roster
+            </a>
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-warning">
+                <i class="bi bi-pencil-fill me-1"></i> Modify Assignment
+            </a>
+        </div>
+
+        <div class="card shadow-lg border-0" style="background-color: #1a1d1a; border-radius: 25px; overflow: hidden;">
+            @* Status Header *@
+            <div class="p-4 text-center @(Model.Status == "Confirmed" ? "bg-success" : "bg-warning") bg-opacity-10" style="border-bottom: 1px solid #333;">
+                <div class="d-inline-block px-4 py-1 rounded-pill mb-2 @(Model.Status == "Confirmed" ? "text-success border-success" : "text-warning border-warning") border small fw-bold">
+                    @Model.Status?.ToUpper()
+                </div>
+                <h2 class="text-white fw-bold mb-0">Role: @Model.RoleDescription</h2>
+            </div>
+
+            @* Detail Grid *@
+            <div class="card-body p-4 p-lg-5">
+                <div class="row g-4">
+                    @* Volunteer Info *@
+                    <div class="col-sm-6">
+                        <label class="text-gold small fw-bold text-uppercase d-block mb-1">Assigned To</label>
+                        <div class="d-flex align-items-center">
+                            <div class="mini-avatar-sq me-2">@Model.Volunteer?.FirstName?.Substring(0, 1)</div>
+                            <div class="text-white fs-5">@Model.Volunteer?.FirstName @Model.Volunteer?.LastName</div>
+                        </div>
+                    </div>
+
+                    @* Event Info *@
+                    <div class="col-sm-6">
+                        <label class="text-gold small fw-bold text-uppercase d-block mb-1">Event / Ministry</label>
+                        <div class="text-white fs-5">@Model.ChurchEvent?.MinistryName</div>
+                        <div class="text-info small">@Model.ChurchEvent?.EventDate.ToString("MMM dd, h:mm tt")</div>
+                    </div>
+
+                    <div class="col-12"><hr class="border-secondary opacity-25"></div>
+
+                    @* Location Info *@
+                    <div class="col-12">
+                        <label class="text-gold small fw-bold text-uppercase d-block mb-1">Location</label>
+                        <div class="text-white fs-5"><i class="bi bi-geo-alt-fill text-gold me-2"></i>@Model.ChurchEvent?.Location</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
-<div>
-    <a asp-action="Edit" asp-route-id="@Model?.Id">Edit</a> |
-    <a asp-action="Index">Back to List</a>
-</div>
+
+<style>
+    .mini-avatar-sq {
+        width: 30px;
+        height: 30px;
+        background: #c5a059;
+        color: #1a1d1a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+        font-weight: bold;
+    }
+</style>

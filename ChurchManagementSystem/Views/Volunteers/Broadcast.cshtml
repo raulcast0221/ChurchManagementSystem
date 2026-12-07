@@ -1,0 +1,175 @@
+﻿@{
+    ViewData["Title"] = "Broadcast SMS";
+}
+
+<style>
+    .text-gold { color: #c5a059 !important; }
+
+    .broadcast-card {
+        background: #1a1d1a;
+        border: 1px solid rgba(197,160,89,0.2);
+        border-radius: 25px;
+        overflow: hidden;
+    }
+
+    .custom-input {
+        background-color: #0f110f !important;
+        border: 1px solid #333 !important;
+        color: white !important;
+        padding: 12px 15px;
+        transition: all 0.3s;
+    }
+
+    .custom-input:focus {
+        border-color: #c5a059 !important;
+        box-shadow: 0 0 0 4px rgba(197, 160, 89, 0.15) !important;
+        background-color: #151815 !important;
+    }
+
+    .recipient-badge {
+        background: rgba(197,160,89,0.1);
+        border: 1px solid rgba(197,160,89,0.3);
+        border-radius: 50px;
+        padding: 6px 16px;
+        font-size: 0.8rem;
+        color: #c5a059;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .recipient-badge:hover,
+    .recipient-badge.active {
+        background: #c5a059;
+        color: #1a1d1a;
+    }
+
+    #charCount {
+        font-size: 0.75rem;
+        color: #ffffff50;
+    }
+
+    #charCount.warning { color: #ffc107; }
+    #charCount.danger  { color: #dc3545; }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+
+        <div class="mb-3">
+            <a asp-action="Index" class="text-white-50 text-decoration-none small">
+                <i class="bi bi-arrow-left"></i> Back to Directory
+            </a>
+        </div>
+
+        <div class="broadcast-card shadow-lg">
+            <div class="p-4 text-center" style="background: #242824; border-bottom: 1px solid #333;">
+                <div class="d-inline-flex align-items-center justify-content-center mb-3"
+                     style="width: 60px; height: 60px; background: #9c27b0; border-radius: 15px; color: #ffffff; font-size: 1.8rem;">
+                    <i class="bi bi-megaphone-fill"></i>
+                </div>
+                <h2 class="text-white fw-bold mb-0">Broadcast SMS</h2>
+                <p class="text-white-50 small">Send a message to your volunteer team</p>
+            </div>
+
+            <div class="p-4 p-lg-5">
+
+                @if (TempData["BroadcastSuccess"] != null)
+                {
+                    <div class="alert border-0 mb-4 fw-bold text-center"
+                         style="background: rgba(40,167,69,0.15); border-left: 4px solid #28a745 !important; border-radius: 12px; color: #28a745;">
+                        <i class="bi bi-check-circle-fill me-2"></i> @TempData["BroadcastSuccess"]
+                    </div>
+                }
+
+                @if (TempData["BroadcastError"] != null)
+                {
+                    <div class="alert border-0 mb-4 fw-bold text-center"
+                         style="background: rgba(220,53,69,0.15); border-left: 4px solid #dc3545 !important; border-radius: 12px; color: #dc3545;">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["BroadcastError"]
+                    </div>
+                }
+
+                <form asp-action="Broadcast" method="post">
+                    @Html.AntiForgeryToken()
+
+                    @* Recipient Group Selector *@
+                    <div class="mb-4">
+                        <label class="form-label text-gold small fw-bold text-uppercase mb-3">Send To</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            <label class="recipient-badge active">
+                                <input type="radio" name="Group" value="All" checked hidden /> All Volunteers
+                            </label>
+                            <label class="recipient-badge">
+                                <input type="radio" name="Group" value="Confirmed" hidden /> Confirmed This Month
+                            </label>
+                            <label class="recipient-badge">
+                                <input type="radio" name="Group" value="Pending" hidden /> Pending Approval
+                            </label>
+                        </div>
+                    </div>
+
+                    @* Message Box *@
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label text-gold small fw-bold text-uppercase mb-0">Message</label>
+                            <span id="charCount">0 / 160</span>
+                        </div>
+                        <textarea name="Message" id="messageBox" class="form-control custom-input"
+                                  rows="5" maxlength="320"
+                                  placeholder="Type your announcement here..."></textarea>
+                        <div class="text-white-50 small mt-1">Messages over 160 characters will be sent as 2 SMS segments.</div>
+                    </div>
+
+                    @* Preview Box *@
+                    <div class="mb-5 p-3" style="background: rgba(255,255,255,0.03); border-radius: 12px; border: 1px solid #333;">
+                        <div class="text-gold small fw-bold text-uppercase mb-2"><i class="bi bi-eye me-1"></i> Preview</div>
+                        <div id="previewText" class="text-white-50 small" style="font-style: italic;">Your message will appear here...</div>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-lg py-3 fw-bold shadow" id="sendBtn"
+                                style="background: #9c27b0; color: #ffffff; border-radius: 50px; border: none; letter-spacing: 1px;">
+                            <i class="bi bi-send-fill me-2"></i> Send Broadcast
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Character counter
+        const msgBox = document.getElementById('messageBox');
+        const charCount = document.getElementById('charCount');
+        const preview = document.getElementById('previewText');
+
+        msgBox.addEventListener('input', function () {
+            const len = this.value.length;
+            charCount.textContent = len + ' / 160';
+            charCount.className = len > 300 ? 'danger' : len > 160 ? 'warning' : '';
+            preview.textContent = this.value || 'Your message will appear here...';
+            preview.style.fontStyle = this.value ? 'normal' : 'italic';
+            preview.style.color = this.value ? '#ffffff' : '';
+        });
+
+        // Recipient badge toggle
+        document.querySelectorAll('.recipient-badge').forEach(badge => {
+            badge.addEventListener('click', function () {
+                document.querySelectorAll('.recipient-badge').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+
+        // Confirm before sending
+        document.getElementById('sendBtn').addEventListener('click', function (e) {
+            const msg = document.getElementById('messageBox').value.trim();
+            if (!msg) { e.preventDefault(); alert('Please type a message first!'); return; }
+            if (!confirm('Are you sure you want to send this broadcast to all selected volunteers?')) {
+                e.preventDefault();
+            }
+        });
+    </script>
+}

@@ -17,8 +17,13 @@
 
         // The "Safety" flag for the robot
         public bool Reminder2hSent { get; set; }
+        public bool Reminder24hSent { get; set; }
+        public bool CheckedIn { get; set; }
+        public DateTime? CheckedInAt { get; set; }
+        public string? VolunteerNote { get; set; }
 
         // Short code used for SMS confirmation (e.g. 4-digit)
-        public string ShortCode { get; set; }
+        [System.ComponentModel.DataAnnotations.MaxLength(50)]
+        public string? ShortCode { get; set; }
     }
 }

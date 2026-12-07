@@ -15,7 +15,6 @@ namespace ChurchManagementSystem.Controllers
         private readonly ILogger<HomeController> _logger;
         private readonly ChurchManagementSystem.Services.SmsService _smsService;
 
-        // Constructor handles DB, Logging and SmsService
         public HomeController(ApplicationDbContext context, ILogger<HomeController> logger, ChurchManagementSystem.Services.SmsService smsService)
         {
             _context = context;
@@ -25,13 +24,64 @@ namespace ChurchManagementSystem.Controllers
 
         public async Task<IActionResult> Index()
         {
-            // 1. Count every volunteer in the system
             ViewBag.ActiveVolunteers = await _context.Volunteer.CountAsync();
+            if (User.IsInRole("DepartmentHead"))
+            {
+                var email = User.Identity?.Name;
+                var department = email?.Split('@')[0] switch
+                {
+                    "ujieres" => "Ujieres",
+                    "cocina" => "Cocina",
+                    "maestras" => "Maestras",
+                    "multimedia" => "Multimedia",
+                    "misiones" => "Misiones",
+                    _ => ""
+                };
+                ViewBag.UpcomingEvents = await _context.ChurchEvent
+                    .Where(e => e.EventDate >= DateTime.Now && e.Department == department)
+                    .CountAsync();
+            }
+            else
+            {
+                ViewBag.UpcomingEvents = await _context.ChurchEvent
+                    .Where(e => e.EventDate >= DateTime.Now)
+                    .CountAsync();
+            }
 
-            // 2. Count events from "now" into the future
-            ViewBag.UpcomingEvents = await _context.ChurchEvent
-                .Where(e => e.EventDate >= DateTime.Now)
+            ViewBag.PendingApprovals = await _context.Assignment
+                .Where(a => a.Status == "Pending")
                 .CountAsync();
+
+            ViewBag.ConfirmedShifts = await _context.Assignment
+                .Where(a => a.Status == "Confirmed")
+                .CountAsync();
+
+            // Volunteer of the Month
+            var firstOfMonth = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+            var votm = await _context.Assignment
+                .Include(a => a.Volunteer)
+                .Include(a => a.ChurchEvent)
+                .Where(a => a.Status == "Confirmed" && a.ChurchEvent.EventDate >= firstOfMonth)
+                .GroupBy(a => new { a.VolunteerId, a.Volunteer.FirstName, a.Volunteer.LastName })
+                .Select(g => new { g.Key.VolunteerId, g.Key.FirstName, g.Key.LastName, Count = g.Count() })
+                .OrderByDescending(g => g.Count)
+                .FirstOrDefaultAsync();
+
+            ViewBag.VotmName = votm != null ? $"{votm.FirstName} {votm.LastName}" : null;
+            ViewBag.VotmShifts = votm?.Count ?? 0;
+            ViewBag.VotmId = votm?.VolunteerId;
+
+            // Volunteer Portal
+            if (User.Identity.IsAuthenticated && !User.IsInRole("Admin") && !User.IsInRole("DepartmentHead"))
+            {
+                var phone = User.Identity.Name;
+                var volunteer = await _context.Volunteer.FirstOrDefaultAsync(v => v.PhoneNumber == phone);
+                if (volunteer != null)
+                {
+                    ViewBag.PortalVolunteerId = volunteer.Id;
+                    ViewBag.PortalVolunteerName = volunteer.FirstName;
+                }
+            }
 
             return View();
         }
@@ -52,26 +102,29 @@ namespace ChurchManagementSystem.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            // Normalize phone number similar to registration
             var digitsOnly = new string(phone.Where(char.IsDigit).ToArray());
-            if (digitsOnly.Length == 10)
-            {
-                phone = "+1" + digitsOnly;
-            }
-            else if (digitsOnly.Length == 11 && digitsOnly.StartsWith("1"))
-            {
-                phone = "+" + digitsOnly;
-            }
+            if (digitsOnly.Length == 10) phone = "+1" + digitsOnly;
+            else if (digitsOnly.Length == 11 && digitsOnly.StartsWith("1")) phone = "+" + digitsOnly;
 
-            var sent = await _smsService.SendSmsAsync(phone, string.IsNullOrEmpty(message) ? "Test message from ChurchManagementSystem" : message);
-            if (sent) TempData["SmsSuccess"] = "Test SMS sent (check your phone).";
-            else
+            try
             {
-                var last = await _context.SmsLog.Where(s => s.PhoneNumber == phone).OrderByDescending(s => s.CreatedAt).FirstOrDefaultAsync();
-                TempData["SmsError"] = last?.Message ?? "Test SMS failed; check logs.";
+                await _smsService.SendSmsAsync(phone, string.IsNullOrEmpty(message) ? "Test message from ChurchManagementSystem" : message);
+                TempData["SmsSuccess"] = "Test SMS attempt completed. Check your phone or the Debug Output window.";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("SMS Test Failed: " + ex.Message);
+                TempData["SmsError"] = "Error: " + ex.Message;
             }
 
             return RedirectToAction(nameof(Index));
+        }
+
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        public IActionResult NotFound()
+        {
+            Response.StatusCode = 404;
+            return View("~/Views/Shared/NotFound.cshtml");
         }
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

@@ -1,86 +1,107 @@
 ﻿@model ChurchManagementSystem.Models.ChurchEvent
 
-<div class="container">
-    <div class="event-details-container">
-        <i class="bi bi-calendar-event-fill calendar-icon-hero"></i>
-        <h1 class="fw-bold text-uppercase">@Model.MinistryName</h1>
+@{
+    ViewData["Title"] = "Event Details";
 
-        <div class="info-label">Fecha / Date</div>
-        <div class="info-value">@Model.EventDate.ToString("f")</div> <div class="mt-5">
-            <h4 class="text-white-50 mb-3" style="font-size: 0.9rem;">JOIN WITH YOUR PHONE NUMBER</h4>
+    string iconClass = "bi-church";
+    string mName = Model.MinistryName?.ToLower() ?? "";
+    if (mName.Contains("worship")) iconClass = "bi-music-note-beamed";
+    else if (mName.Contains("youth") || mName.Contains("kids")) iconClass = "bi-rocket-takeoff";
+    else if (mName.Contains("bible") || mName.Contains("study")) iconClass = "bi-book";
+}
 
-            <form asp-controller="Assignments" asp-action="ClaimShift" method="post" class="px-4">
-                <input type="hidden" name="eventId" value="@Model.Id" />
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
 
-                <div class="mb-3">
-                    <input type="tel" name="phoneNumber" class="form-control text-center fs-4"
-                           placeholder="+17855555555"
-                           style="background: rgba(0,0,0,0.3); border-radius: 20px; border: 2px solid #ffeb3b; color: white;"
-                           required />
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <a asp-action="Index" class="text-white-50 text-decoration-none small">
+                <i class="bi bi-arrow-left"></i> Back to Calendar
+            </a>
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-warning">
+                <i class="bi bi-pencil-fill me-1"></i> Edit Event
+            </a>
+        </div>
+
+        <div class="card shadow-lg border-0" style="background-color: #1a1d1a; border-radius: 25px; overflow: hidden;">
+            @* Event Hero Header *@
+            <div class="p-5 text-center" style="background: linear-gradient(180deg, #242824 0%, #1a1d1a 100%); border-bottom: 1px solid #333;">
+                <div class="event-hero-icon mx-auto mb-3">
+                    <i class="bi @iconClass"></i>
                 </div>
+                <h2 class="text-white fw-bold mb-1">@Model.MinistryName</h2>
+                <div class="text-gold fw-bold small text-uppercase" style="letter-spacing: 2px;">Upcoming Service</div>
+            </div>
 
-                <button type="submit" class="btn btn-signup-solid w-100">
-                    UNIRSE / JOIN
-                </button>
-            </form>
+            @* Details Grid *@
+            <div class="card-body p-4 p-lg-5">
+                <div class="row g-4 text-center">
+                    <div class="col-sm-6">
+                        <i class="bi bi-calendar3 text-gold fs-3 mb-2 d-block"></i>
+                        <label class="text-white-50 small fw-bold text-uppercase">Date</label>
+                        <div class="text-white fs-5 fw-bold">@Model.EventDate.ToString("MMMM dd, yyyy")</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <i class="bi bi-clock-history text-gold fs-3 mb-2 d-block"></i>
+                        <label class="text-white-50 small fw-bold text-uppercase">Time</label>
+                        <div class="text-white fs-5 fw-bold">@Model.EventDate.ToString("h:mm tt")</div>
+                    </div>
+                    <div class="col-12">
+                        <hr class="border-secondary opacity-25 my-2">
+                    </div>
+                    <div class="col-12">
+                        <i class="bi bi-geo-alt-fill text-gold fs-3 mb-2 d-block"></i>
+                        <label class="text-white-50 small fw-bold text-uppercase">Location</label>
+                        <div class="text-white fs-4">@Model.Location</div>
+                    </div>
 
-            @if (Context.Request.Query["error"] == "NotFound")
-            {
-                <p class="text-danger mt-3 fw-bold">Número no encontrado. Por favor regístrese primero.</p>
-            }
+                    @if (Model.MaxVolunteers.HasValue)
+                    {
+                        <div class="col-12">
+                            <hr class="border-secondary opacity-25 my-2">
+                        </div>
+                        <div class="col-12">
+                            <i class="bi bi-people-fill text-gold fs-3 mb-2 d-block"></i>
+                            <label class="text-white-50 small fw-bold text-uppercase">Max Volunteers</label>
+                            <div class="text-white fs-4">@Model.MaxVolunteers</div>
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrEmpty(Model.Notes))
+                    {
+                        <div class="col-12">
+                            <hr class="border-secondary opacity-25 my-2">
+                        </div>
+                        <div class="col-12 text-start">
+                            <i class="bi bi-pin-fill text-gold fs-3 mb-2 d-block text-center"></i>
+                            <label class="text-white-50 small fw-bold text-uppercase d-block text-center mb-2">Admin Notes</label>
+                            <div class="p-3" style="background: rgba(197,160,89,0.07); border-left: 3px solid #c5a059; border-radius: 8px;">
+                                <div class="text-white">@Model.Notes</div>
+                            </div>
+                        </div>
+                    }
+
+                </div>
+            </div>
         </div>
     </div>
 </div>
 
-@* --- ADMIN & DEPT HEAD ONLY SECTION --- *@
-@if (User.IsInRole("Admin") || User.IsInRole("DepartmentHead"))
-{
-    <hr class="mt-5" />
-    <h3 class="text-gold"><i class="bi bi-people-fill"></i> Personnel & Volunteers</h3>
+<style>
+    .text-gold {
+        color: #c5a059 !important;
+    }
 
-    <table class="table table-dark table-hover mt-3" style="border-radius: 15px; overflow: hidden;">
-        <thead>
-            <tr>
-                <th>Name</th>
-                <th>Status</th>
-                <th>Action</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var assignment in Model.Assignments)
-            {
-                <tr>
-                    <td>@assignment.Volunteer.FullName</td>
-                    <td>
-                        <span class="badge @(assignment.Status == "Confirmed" ? "bg-success" : "bg-warning text-dark")">
-                            @assignment.Status
-                        </span>
-                    </td>
-                    <td>
-                        @if (assignment.Status == "Pending")
-                        {
-                            <form asp-controller="Assignments" asp-action="ConfirmAssignment" asp-route-id="@assignment.Id" method="post">
-                                <button type="submit" class="btn btn-sm btn-outline-success">Confirm & Text</button>
-                            </form>
-                        }
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
-
-    @* Manual Quick-Add Form *@
-    <div class="card mt-4 p-3 bg-dark border-secondary">
-        <h4 class="text-white">Manual Assign</h4>
-        <form asp-controller="Assignments" asp-action="Create" method="post" class="row g-3">
-            <input type="hidden" name="ChurchEventId" value="@Model.Id" />
-            <input type="hidden" name="Status" value="Confirmed" />
-            <div class="col-md-8">
-                <select name="VolunteerId" class="form-control" asp-items="ViewBag.VolunteerId"></select>
-            </div>
-            <div class="col-md-4">
-                <button type="submit" class="btn btn-primary w-100">Assign Now</button>
-            </div>
-        </form>
-    </div>
-}
+    .event-hero-icon {
+        width: 90px;
+        height: 90px;
+        background: #c5a059;
+        color: #1a1d1a;
+        font-size: 2.8rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 25px;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+        border: 4px solid #242824;
+    }
+</style>

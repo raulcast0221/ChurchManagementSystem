@@ -1,77 +1,189 @@
 ﻿@model IEnumerable<ChurchManagementSystem.Models.Volunteer>
 
 @{
-    ViewData["Title"] = "Directorio de Voluntarios";
+    ViewData["Title"] = "Volunteer Directory";
+    string[] avatarColors = { "#B8860B", "#2E8B57", "#4682B4", "#8B4513", "#4B0082" };
 }
 
-@* Styles moved to wwwroot/css/custom.css and included globally via _Layout.cshtml *@
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="text-white fw-bold mb-0">Volunteer Team</h1>
+        <p class="text-white-50">Total Active Members: @Model.Count()</p>
+    </div>
+   <div class="d-flex gap-2">
+        <a asp-action="Create" class="btn btn-solid-gold px-4 py-2 shadow fw-bold">
+            <i class="bi bi-person-plus-fill me-1"></i> Add Volunteer
+        </a>
+        <a asp-action="Analytics" class="btn px-4 py-2 shadow fw-bold"
+           style="background-color: #2196f3; color: #ffffff; border-radius: 50px; border: none;">
+            <i class="bi bi-heart-pulse-fill me-1"></i> Analytics
+        </a>
+       <a asp-action="Broadcast" class="btn px-4 py-2 shadow fw-bold"
+           style="background-color: #9c27b0; color: #ffffff; border-radius: 50px; border: none;">
+            <i class="bi bi-megaphone-fill me-1"></i> Broadcast
+        </a>
+        <a asp-controller="Export" asp-action="Volunteers" class="btn px-4 py-2 shadow fw-bold"
+           style="background-color: #1d6f42; color: #ffffff; border-radius: 50px; border: none;">
+            <i class="bi bi-file-earmark-excel-fill me-1"></i> Export
+        </a>
+    </div>
+</div>
 
-<div class="container">
-    <div class="page-header">
-        <h1 class="fw-bold mb-3" style="letter-spacing: 5px;">VOLUNTARIOS</h1>
-        @if (User.IsInRole("Admin") || User.IsInRole("DepartmentHead"))
-        {
-            <a asp-action="Create" class="btn btn-bubbly">+ Add New Volunteer</a>
-        }
+<div class="card shadow-lg border-0" style="background-color: #1a1d1a; border-radius: 15px; overflow: hidden;">
+    @* Search Bar *@
+    <div class="p-3" style="background-color: #242824; border-bottom: 1px solid #333;">
+        <div class="input-group">
+            <span class="input-group-text bg-dark border-0 text-gold">
+                <i class="bi bi-search"></i>
+            </span>
+            <input type="text" id="directorySearch" class="form-control bg-dark border-0 text-white" 
+                   placeholder="Search names or phone numbers..." style="color: white !important;">
+        </div>
     </div>
 
-    <div class="row">
-@{ var volunteers = Model.ToList(); }
-        @for (int i = 0; i < volunteers.Count; i++)
-        {
-            var item = volunteers[i];
-            <div class="col-12">
-                <div class="volunteer-card card-appear" style="animation-delay:@(i * 80)ms">
-                    <div class="d-flex align-items-center">
-                        <div class="avatar-circle">
-                            <span class="status-dot @(item.SmsOptIn ? "sms-yes" : "sms-no")" aria-hidden="true"></span>
-                            <span class="initials">@(!string.IsNullOrEmpty(item.FirstName) ? item.FirstName.Substring(0, 1) : "?")@(!string.IsNullOrEmpty(item.LastName) ? item.LastName.Substring(0, 1) : "")</span>
+    <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle mb-0" id="volunteerTable">
+            <thead>
+                <tr style="background-color: #121412;">
+                    <th class="ps-4 py-3 text-gold fw-bold">NAME</th>
+                    <th class="text-gold fw-bold">CONTACT</th>
+                    <th class="text-center text-gold fw-bold">SMS STATUS</th>
+                    <th class="text-end pe-4 text-gold fw-bold">ACTIONS</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int i = 0; }
+                @foreach (var item in Model) {
+                    var color = avatarColors[i % avatarColors.Length];
+                    i++;
+                <tr style="border-bottom: 1px solid #2a2e2a;">
+                    <td class="ps-4 py-3">
+                        <div class="d-flex align-items-center">
+                            <div class="avatar-sq me-3" style="background-color: @color;">
+                                @item.FirstName.Substring(0, 1)
+                            </div>
+                            <div>
+                                <div class="fw-bold text-white">@item.FirstName @item.LastName</div>
+                                <div class="text-info small" style="font-size: 0.8rem;">@item.Email</div>
+                            </div>
                         </div>
-                        <div class="volunteer-info">
-                            <h4>@item.FirstName @item.LastName
-                                @if (item.SmsOptIn)
-                                {
-                                    <span class="badge-sms">SMS</span>
-                                }
-                            </h4>
-
-                            @* --- STEP 2: PRIVACY MASKING --- *@
-                            @* Show phone only to privileged roles. Emails have been removed from the model and UI. *@
-                            @if (User.IsInRole("Admin") || User.IsInRole("DepartmentHead"))
+                    </td>
+                    <td>
+    @* FAIL-SAFE PRIVACY: Only show full numbers to logged-in Admins *@
+    @if (User.Identity.IsAuthenticated && User.IsInRole("Admin"))
+    {
+        @* Leader/Admin View *@
+        <div class="text-white">@item.PhoneNumber</div>
+    }
+    else
+    {
+        @* Everyone else (Volunteers, Guests, Public) sees this *@
+        <div class="text-white-50">
+            <i class="bi bi-shield-lock me-1"></i>
+            @{
+                var rawPhone = item.PhoneNumber ?? "";
+                var masked = rawPhone.Length > 4 
+                    ? "***-***-" + rawPhone.Substring(rawPhone.Length - 4) 
+                    : "Privacy Protected";
+            }
+            @masked
+        </div>
+    }
+</td>
+                    <td class="text-center">
+                            @if (item.SmsOptIn)
                             {
-                                <div class="phone-pill">
-                                    <i class="bi bi-telephone-fill me-1"></i> @item.PhoneNumber
-                                </div>
+                                <span class="badge text-white" style="background: rgba(40,167,69,0.15); border: 1px solid #28a745; border-radius: 10px; padding: 6px 12px; color: #28a745 !important;">
+                                    <i class="bi bi-bell-fill me-1"></i>ACTIVE
+                                </span>
                             }
                             else
                             {
-                                <div class="phone-pill" style="background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.5);">
-                                    <i class="bi bi-lock-fill me-1"></i> Phone Private
-                                </div>
+                                <span class="badge" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 6px 12px; color: rgba(255,255,255,0.3) !important;">
+                                    <i class="bi bi-bell-slash me-1"></i>OPT-OUT
+                                </span>
                             }
-                        </div>
-                    </div>
-
-                    <div class="action-links">
-                        @* --- STEP 3: PROTECTING ACTIONS --- *@
-                        @if (User?.Identity?.IsAuthenticated ?? false)
-                        {
-                            <a asp-action="Details" asp-route-id="@item.Id" title="Details"><i class="bi bi-eye fs-5"></i></a>
-                        }
-                        else
-                        {
-                            @* Hide details link for anonymous users to avoid redirecting them to the login page. *@
-                            <span class="text-muted" title="Sign in to view details"><i class="bi bi-eye fs-5"></i></span>
-                        }
-
-                        @if (User.IsInRole("Admin") || User.IsInRole("DepartmentHead"))
-                        {
-                            <a asp-action="Edit" asp-route-id="@item.Id" title="Edit"><i class="bi bi-pencil-square fs-5"></i></a>
-                            <a asp-action="Delete" asp-route-id="@item.Id" title="Delete" class="text-danger"><i class="bi bi-trash fs-5"></i></a>
-                        }
-                    </div>
-                </div>
-            </div>
-        }
+                    </td>
+                    <td class="text-end pe-4">
+                        <div class="btn-group">
+    <a asp-action="AssignShift" asp-route-id="@item.Id" class="btn btn-sm btn-outline-success mx-1 shadow-sm">
+        <i class="bi bi-calendar-plus"></i>
+    </a>
+    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-warning mx-1 shadow-sm">
+        <i class="bi bi-pencil"></i>
+    </a>
+    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info mx-1 shadow-sm">
+        <i class="bi bi-eye"></i>
+    </a>
+    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger mx-1 shadow-sm">
+        <i class="bi bi-trash"></i>
+    </a>
+</div>
+                    </td>
+                </tr>
+                }
+            </tbody>
+        </table>
     </div>
 </div>
+
+<style>
+    .btn-solid-gold {
+        background-color: #c5a059 !important;
+        color: #1a1d1a !important;
+        border: none !important;
+        border-radius: 50px !important;
+        transition: all 0.2s ease-in-out;
+        opacity: 1 !important;
+        display: inline-flex;
+        align-items: center;
+        text-decoration: none !important;
+    }
+
+    .btn-solid-gold:hover {
+        background-color: #d4b47a !important;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 15px rgba(0,0,0,0.4) !important;
+        color: #000000 !important;
+    }
+
+    .avatar-sq {
+        width: 38px;
+        height: 38px;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        font-weight: bold;
+        font-size: 1.2rem;
+        box-shadow: 2px 2px 5px rgba(0,0,0,0.5);
+    }
+
+    #volunteerTable thead th {
+        font-size: 0.75rem;
+        letter-spacing: 1px;
+    }
+
+    #volunteerTable tbody tr:hover {
+        background-color: rgba(255, 255, 255, 0.03) !important;
+    }
+
+    .btn-outline-warning { color: #ffc107 !important; border-color: #ffc107 !important; }
+    .btn-outline-info { color: #0dcaf0 !important; border-color: #0dcaf0 !important; }
+    .btn-outline-danger { color: #ff4d4d !important; border-color: #ff4d4d !important; }
+
+    .btn-sm { padding: 0.25rem 0.5rem; }
+</style>
+
+@section Scripts {
+    <script>
+        document.getElementById('directorySearch').addEventListener('input', function() {
+            let filter = this.value.toLowerCase();
+            let rows = document.querySelectorAll('#volunteerTable tbody tr');
+            rows.forEach(row => {
+                row.style.display = row.innerText.toLowerCase().includes(filter) ? "" : "none";
+            });
+        });
+    </script>
+}

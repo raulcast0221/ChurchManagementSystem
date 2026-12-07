@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Collections.Generic; // Added for ICollection
 
 namespace ChurchManagementSystem.Models
 {
@@ -17,11 +18,13 @@ namespace ChurchManagementSystem.Models
 
         public bool SmsOptIn { get; set; }
 
-        // Email property retained in the model to avoid build-time references from other parts of the app,
-        // but it is hidden from scaffolding and the UI. Do not use email for volunteer workflows.
         [System.ComponentModel.DataAnnotations.ScaffoldColumn(false)]
         public string? Email { get; set; }
 
         public string FullName => $"{FirstName} {LastName}";
+
+        // --- ADD THIS LINE ---
+        // This is the "Navigation Property" that connects the data
+        public virtual ICollection<Assignment> Assignments { get; set; } = new List<Assignment>();
     }
 }

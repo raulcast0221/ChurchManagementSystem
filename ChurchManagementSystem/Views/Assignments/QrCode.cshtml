@@ -1,0 +1,73 @@
+﻿@model ChurchManagementSystem.Models.Assignment
+
+@{
+    ViewData["Title"] = "QR Check-In";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6 text-center">
+
+        <div class="mb-3">
+            <a asp-action="Index" class="text-white-50 text-decoration-none small">
+                <i class="bi bi-arrow-left"></i> Back to Assignments
+            </a>
+        </div>
+
+        <div class="card shadow-lg border-0" style="background-color: #1a1d1a; border-radius: 25px; overflow: hidden;">
+            <div class="p-4" style="background: #242824; border-bottom: 1px solid #333;">
+                <div class="d-inline-flex align-items-center justify-content-center mb-3"
+                     style="width: 60px; height: 60px; background: #c5a059; border-radius: 15px; color: #1a1d1a; font-size: 1.8rem;">
+                    <i class="bi bi-qr-code"></i>
+                </div>
+                <h2 class="text-white fw-bold mb-1">Check-In QR Code</h2>
+                <p class="text-white-50 small mb-0">Have the volunteer scan this when they arrive</p>
+            </div>
+
+            <div class="p-5">
+                <div class="mb-4">
+                    <div class="text-gold small fw-bold text-uppercase mb-1">Volunteer</div>
+                    <div class="text-white fs-5 fw-bold">@Model.Volunteer?.FirstName @Model.Volunteer?.LastName</div>
+                </div>
+
+                <div class="mb-4">
+                    <div class="text-gold small fw-bold text-uppercase mb-1">Event</div>
+                    <div class="text-white fs-5 fw-bold">@Model.ChurchEvent?.MinistryName</div>
+                    <div class="text-white-50 small">@Model.ChurchEvent?.EventDate.ToString("dddd, MMM dd • h:mm tt")</div>
+                </div>
+
+                @* QR Code Image *@
+                <div class="p-4 mb-4 d-inline-block" style="background: #ffffff; border-radius: 20px;">
+                    <img src="data:image/png;base64,@ViewBag.QrImageBase64"
+                         alt="Check-In QR Code"
+                         style="width: 220px; height: 220px;" />
+                </div>
+
+                <div class="mb-4">
+                    @if (Model.CheckedIn)
+                    {
+                        <span class="badge px-4 py-2 fw-bold" style="background: #28a745; border-radius: 50px; font-size: 0.9rem;">
+                            <i class="bi bi-check-circle-fill me-2"></i>Already Checked In at @Model.CheckedInAt?.ToString("h:mm tt")
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="badge px-4 py-2 fw-bold" style="background: rgba(255,193,7,0.15); border: 1px solid #ffc107; color: #ffc107; border-radius: 50px; font-size: 0.9rem;">
+                            <i class="bi bi-clock me-2"></i>Awaiting Check-In
+                        </span>
+                    }
+                </div>
+
+                <div class="text-white-50 small">
+                    <i class="bi bi-info-circle me-1"></i>
+                    QR code must be scanned while ngrok is running
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .text-gold {
+        color: #c5a059 !important;
+    }
+</style>

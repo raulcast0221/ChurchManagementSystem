@@ -29,3 +29,82 @@ body {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
 }
+/* --- PRESENTATION POLISH: STATUS BADGES --- */
+
+/* The base pill shape */
+.badge-pill {
+    padding: 5px 12px;
+    border-radius: 50px;
+    font-weight: 600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: inline-flex;
+    align-items: center;
+}
+
+/* Confirmed: Glowing Forest Green */
+.status-confirmed {
+    background: rgba(45, 90, 39, 0.2);
+    color: #4e9a46;
+    border: 1px solid rgba(78, 154, 70, 0.4);
+}
+
+/* Pending: Soft Gold */
+.status-pending {
+    background: rgba(197, 160, 89, 0.1);
+    color: #c5a059; /* Your accent-gold */
+    border: 1px solid rgba(197, 160, 89, 0.4);
+}
+
+/* Denied: Muted Red */
+.status-denied {
+    background: rgba(220, 53, 69, 0.1);
+    color: #ff6b6b;
+    border: 1px solid rgba(220, 53, 69, 0.4);
+}
+/* --- THE PRESENTATION FINALE: PAGE FADE --- */
+
+/* 1. Define the animation */
+@@keyframes fadeInPage {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* 2. Apply it to the main content area */
+main[role="main"] {
+    animation: fadeInPage 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+/* Volunteer Directory Specifics */
+.avatar-circle {
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, #c5a059, #8e7037);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-weight: bold;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+
+.table-hover tbody tr:hover {
+    background-color: rgba(255, 255, 255, 0.05) !important;
+    transition: background 0.2s ease;
+}
+
+.border-white-10 {
+    border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.bg-white-5 {
+    background-color: rgba(255, 255, 255, 0.05) !important;
+}

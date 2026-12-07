@@ -1,104 +1,127 @@
 ﻿@model ChurchManagementSystem.Models.Volunteer
 
 @{
-    ViewData["Title"] = "Nuevo Voluntario";
+    ViewData["Title"] = (ViewContext.RouteData.Values["action"]?.ToString() == "Create") ? "Add Volunteer" : "Edit Volunteer";
 }
 
-<style>
-    body {
-        background-color: #2b332b;
-        background-image: linear-gradient(180deg, #2b332b 0%, #1e241e 100%);
-        color: #ffffff;
-        font-family: 'Inter', sans-serif;
-    }
-
-    .form-container {
-        max-width: 500px;
-        margin: 60px auto;
-        background: rgba(255, 255, 255, 0.05);
-        backdrop-filter: blur(15px);
-        border-radius: 35px;
-        padding: 40px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        box-shadow: 0 20px 50px rgba(0,0,0,0.2);
-    }
-
-    .form-control {
-        background: rgba(0, 0, 0, 0.2);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 15px;
-        color: white !important;
-        padding: 12px 20px;
-        margin-bottom: 20px;
-        transition: 0.3s;
-    }
-
-        .form-control:focus {
-            background: rgba(0, 0, 0, 0.3);
-            border-color: #c5a059; /* Gold accent */
-            box-shadow: 0 0 10px rgba(197, 160, 89, 0.2);
-        }
-
-    .control-label {
-        color: #c5a059;
-        font-weight: 700;
-        font-size: 0.8rem;
-        text-transform: uppercase;
-        margin-left: 10px;
-        margin-bottom: 5px;
-    }
-
-    .btn-create {
-        background: #c5a059;
-        color: white;
-        border-radius: 50px;
-        padding: 15px;
-        width: 100%;
-        border: none;
-        font-weight: 800;
-        text-transform: uppercase;
-        margin-top: 20px;
-        transition: 0.3s;
-    }
-
-        .btn-create:hover {
-            background: #e1b872;
-            transform: scale(1.02);
-        }
-</style>
-
-<div class="container">
-    <div class="form-container">
-        <h2 class="text-center fw-bold mb-4" style="letter-spacing: 2px;">ADD VOLUNTEER</h2>
-
-        <form asp-action="Create">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-
-            <div class="form-group">
-                <label asp-for="FirstName" class="control-label">First Name</label>
-                <input asp-for="FirstName" class="form-control" placeholder="Nombre" />
-                <span asp-validation-for="FirstName" class="text-danger small"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="LastName" class="control-label">Last Name</label>
-                <input asp-for="LastName" class="form-control" placeholder="Apellido" />
-                <span asp-validation-for="LastName" class="text-danger small"></span>
-            </div>
-
-            @* Emails are not used for volunteers anymore. Removed email input. *@
-
-            <div class="form-group">
-                <label asp-for="PhoneNumber" class="control-label">Phone Number</label>
-                <input asp-for="PhoneNumber" class="form-control" placeholder="785-555-5555" />
-                <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
-            </div>
-
-            <button type="submit" class="btn btn-create">Save Volunteer</button>
-
-            <a asp-action="Index" class="text-center d-block mt-3 text-white-50 text-decoration-none small">
-                <i class="bi bi-arrow-left me-1"></i> Back to List
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        
+        <div class="mb-3">
+            <a asp-action="Index" class="text-white-50 text-decoration-none small">
+                <i class="bi bi-arrow-left"></i> Back to Directory
             </a>
-        </form>
+        </div>
+
+        <div class="card shadow-lg border-0" style="background-color: #1a1d1a; border-radius: 20px; overflow: hidden;">
+            @* Header Section *@
+            <div class="p-4 text-center" style="background-color: #242824; border-bottom: 1px solid #333;">
+                <div class="d-inline-flex align-items-center justify-content-center mb-3"
+                     style="width: 60px; height: 60px; background: #c5a059; border-radius: 15px; color: #1a1d1a; font-size: 1.8rem;">
+                    <i class="bi bi-person-badge-fill"></i>
+                </div>
+                <h2 class="text-white fw-bold mb-0">@ViewData["Title"]</h2>
+                <p class="text-white-50 small">Enter member details for the ministry database</p>
+            </div>
+
+            @* Form Section *@
+            <div class="card-body p-4 p-lg-5">
+                <form asp-action="@ViewContext.RouteData.Values["action"]">
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+                    @if (ViewContext.RouteData.Values["action"]?.ToString() == "Edit")
+                    {
+                        <input type="hidden" asp-for="Id" />
+                    }
+
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <label asp-for="FirstName" class="form-label text-gold small fw-bold">FIRST NAME</label>
+                            <input asp-for="FirstName" class="form-control custom-input" placeholder="e.g. John" />
+                            <span asp-validation-for="FirstName" class="text-danger x-small"></span>
+                        </div>
+                        <div class="col-md-6 mb-4">
+                            <label asp-for="LastName" class="form-label text-gold small fw-bold">LAST NAME</label>
+                            <input asp-for="LastName" class="form-control custom-input" placeholder="e.g. Doe" />
+                            <span asp-validation-for="LastName" class="text-danger x-small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Email" class="form-label text-gold small fw-bold">EMAIL ADDRESS</label>
+                        <input asp-for="Email" class="form-control custom-input" placeholder="name@example.com" />
+                        <span asp-validation-for="Email" class="text-danger x-small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="PhoneNumber" class="form-label text-gold small fw-bold">PHONE NUMBER</label>
+                        <input asp-for="PhoneNumber" class="form-control custom-input" placeholder="(555) 000-0000" />
+                        <span asp-validation-for="PhoneNumber" class="text-danger x-small"></span>
+                    </div>
+
+                    <div class="mb-5 p-3 rounded" style="background: rgba(255,255,255,0.03); border: 1px dashed #444;">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input custom-switch" type="checkbox" asp-for="SmsOptIn" id="smsSwitch">
+                            <label class="form-check-label text-white fw-bold ms-2" for="smsSwitch">
+                                Enable SMS Notifications
+                            </label>
+                        </div>
+                        <p class="text-white-50 x-small mb-0 mt-2 ms-5">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Allows the system to send automated reminders and schedule updates.
+                        </p>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-gold btn-lg py-3 fw-bold shadow">
+                            <i class="bi bi-check-circle-fill me-2"></i> Save Volunteer Profile
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 </div>
+
+<style>
+    /* Professional Dark Inputs */
+    .custom-input {
+        background-color: #0f110f !important;
+        border: 1px solid #333 !important;
+        color: white !important;
+        padding: 12px 15px;
+        border-radius: 10px;
+        transition: all 0.3s;
+    }
+
+        .custom-input:focus {
+            border-color: #c5a059 !important;
+            box-shadow: 0 0 0 4px rgba(197, 160, 89, 0.15) !important;
+            background-color: #151815 !important;
+        }
+
+        .custom-input::placeholder {
+            color: #555;
+        }
+
+    /* Custom Styling for the SMS Switch */
+    .custom-switch {
+        cursor: pointer;
+        width: 3em !important;
+        height: 1.5em !important;
+    }
+
+        .custom-switch:checked {
+            background-color: #c5a059 !important;
+            border-color: #c5a059 !important;
+        }
+
+    .x-small {
+        font-size: 0.75rem;
+    }
+</style>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

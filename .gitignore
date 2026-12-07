@@ -6,6 +6,14 @@
 # dotenv files
 .env
 
+# Production settings can hold secrets: never commit them
+**/appsettings.Production.json
+
+# Local tools and scratch queries: not part of the app
+ngrok.exe
+.ngrok.exe.old
+SQLQuery*.sql
+
 # User-specific files
 *.rsuser
 *.suo
